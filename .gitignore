@@ -1,0 +1,19 @@
+# 密钥与敏感信息
+scripts/config.py
+*.key
+.env
+
+# 数据库与向量库(体积大, 可用脚本重建)
+data/*.db
+data/chroma/
+data/trace.db
+data/memory.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 临时文件
+*.json.tmp
+*.log

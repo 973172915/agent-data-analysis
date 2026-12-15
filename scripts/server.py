@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+知了项目 - M4 服务层
+FastAPI + SSE 流式 + trace 日志落盘 + token 成本统计 + 简单/复杂路由降本
+启动: uvicorn server:app --port 8000
+接口:
+  POST /v1/chat/completions   OpenAI 兼容(非流式)
+  GET  /v1/chat/stream?msg=   SSE 流式
+  GET  /stats                 成本统计
+  GET  /trace/{session_id}    会话 trace
+"""
+import json
+import time
+import uuid
+import sqlite3
+from pathlib import Path
+from datetime import datetime
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse, JSONResponse
+from pydantic import BaseModel
+from typing import Optional
+
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from agent_loop import run_agent
+from agentic_rag import agentic_answer
+from rag_basic import retrieve, get_llm
+from config import ZHIPU_API_KEY, ZHIPU_BASE_URL
+
+app = FastAPI(title="知了 Agent API", version="1.0")
+
+# ---------- trace 与成本存储 (SQLite) ----------
+TRACE_DB = Path(__file__).parent.parent / "data" / "trace.db"
+_conn = sqlite3.connect(TRACE_DB, check_same_thread=False)
+_conn.executescript("""
+CREATE TABLE IF NOT EXISTS traces (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT, ts TEXT, route TEXT, question TEXT,
+    steps INTEGER, tokens_in INTEGER, tokens_out INTEGER,
+    latency_ms INTEGER, answer TEXT, trace_json TEXT
+);
+CREATE TABLE IF NOT EXISTS daily_cost (
+    day TEXT PRIMARY KEY, calls INTEGER, tokens_in INTEGER, tokens_out INTEGER
+);
+""")
+
+def log_trace(session_id, route, question, steps, tin, tout, latency, answer, trace):
+    ts = datetime.now().isoformat(timespec="seconds")
+    _conn.execute("INSERT INTO traces(session_id,ts,route,question,steps,tokens_in,tokens_out,latency_ms,answer,trace_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                  (session_id, ts, route, question, steps, tin, tout, latency, answer[:2000], json.dumps(trace, ensure_ascii=False)[:8000]))
+    _conn.execute("""INSERT INTO daily_cost(day,calls,tokens_in,tokens_out) VALUES(?,?,?,?)
+                     ON CONFLICT(day) DO UPDATE SET calls=calls+1, tokens_in=tokens_in+?, tokens_out=tokens_out+?""",
+                  (ts[:10], 1, tin, tout, tin, tout))
+    _conn.commit()
+
+# ---------- 短期会话记忆 (F10) ----------
+# 设计: 每 session 保留最近 MAX_TURNS 轮 (user/assistant 对), 超出丢弃最旧的
+# 不存工具调用中间过程(太长), 只存问答对 —— 兼顾指代理解与 token 预算
+MEMORY_DB = Path(__file__).parent.parent / "data" / "memory.db"
+_mconn = sqlite3.connect(MEMORY_DB, check_same_thread=False)
+_mconn.executescript("""
+CREATE TABLE IF NOT EXISTS session_memory (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT, role TEXT, content TEXT, ts TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_mem_sid ON session_memory(session_id, id);
+""")
+MAX_TURNS = 6  # 保留最近 6 轮
+
+def mem_load(session_id: str):
+    """加载某会话的近期历史 → [{role, content}]"""
+    rows = _mconn.execute(
+        "SELECT role, content FROM (SELECT role, content, id FROM session_memory WHERE session_id=? ORDER BY id DESC LIMIT ?) ORDER BY id ASC",
+        (session_id, MAX_TURNS * 2)).fetchall()
+    return [{"role": r[0], "content": r[1]} for r in rows]
+
+def mem_save(session_id: str, question: str, answer: str):
+    ts = datetime.now().isoformat(timespec="seconds")
+    _mconn.execute("INSERT INTO session_memory(session_id,role,content,ts) VALUES(?,?,?,?)",
+                   (session_id, "user", question[:1000], ts))
+    _mconn.execute("INSERT INTO session_memory(session_id,role,content,ts) VALUES(?,?,?,?)",
+                   (session_id, "assistant", answer[:2000], ts))
+    _mconn.commit()
+
+def mem_history_block(session_id: str) -> str:
+    """把历史拼成文本块注入 prompt (Agent 链路用, 比逐条 message 省 token)"""
+    hist = mem_load(session_id)
+    if not hist:
+        return ""
+    lines = [f"用户: {h['content'][:200]}" if h["role"] == "user"
+             else f"助手: {h['content'][:300]}" for h in hist]
+    return "【近期对话(供理解指代,如'那二月份呢')】\n" + "\n".join(lines) + "\n"
+
+# ---------- 成本单价 (GLM 免费档按 0 计, 但保留结构便于切换付费模型) ----------
+PRICE = {"glm-4-flash-250414": {"in": 0.0, "out": 0.0}}  # 元/百万token
+
+def cost_of(tin, tout):
+    p = PRICE["glm-4-flash-250414"]
+    return round((tin * p["in"] + tout * p["out"]) / 1e6, 6)
+
+# ---------- 路由: 简单题走单轮, 复杂题走 Agentic (降本) ----------
+COMPLEX_HINTS = ["为什么", "区别", "对比", "流程是什么", "哪些", "怎么办", "如何", "标准", "规定"]
+
+def route_question(q: str) -> str:
+    """轻量路由: 含复杂信号词或多子问 → agentic; 否则单轮(省 2-3x token)"""
+    if any(h in q for h in COMPLEX_HINTS) or len(q) > 40:
+        return "agentic"
+    return "simple"
+
+def answer_simple(q: str):
+    """单轮 RAG(基线链路, 1/3 成本)"""
+    hits = retrieve(q, 5)
+    context = "\n\n".join(f"[片段{i+1}] {h['text']}" for i, h in enumerate(hits))
+    r = get_llm().chat.completions.create(
+        model="glm-4-flash-250414",
+        messages=[{"role": "system", "content": "你是公司知识库助手。只依据参考资料回答,末尾标注[来源: 文档名];资料不足明确说未找到。"},
+                  {"role": "user", "content": f"参考资料:\n{context}\n\n问题: {q}"}],
+        temperature=0.3)
+    return {"answer": r.choices[0].message.content,
+            "tokens": {"in": r.usage.prompt_tokens, "out": r.usage.completion_tokens},
+            "steps": 1, "trace": [{"node": "simple_rag"}]}
+
+# ---------- Standalone Question 重写 (多轮 RAG 标准解法) ----------
+# 每轮把"历史+当前问题"改写成独立完整问题再检索, 解决指代/省略导致的检索偏移
+REWRITE_Q_PROMPT = """根据对话历史,把用户的最新问题改写成一个**独立、完整、不依赖上下文**的问题。
+要求:
+1. 补全指代(如"那""它"换成具体对象)和省略(如"满10年呢"补全为"入职满10年年假有几天")
+2. 只输出改写后的问题本身,不要解释
+3. 如果最新问题本身已独立完整,原样输出
+
+对话历史:
+{history}
+
+最新问题: {question}
+
+改写后的问题:"""
+
+
+def standalone_rewrite(session_id: str, question: str) -> str:
+    """LLM 将历史+问题改写为独立问题; 无历史时原样返回"""
+    hist = mem_load(session_id)
+    if not hist:
+        return question
+    history = "\n".join(f"{'用户' if h['role']=='user' else '助手'}: {h['content'][:200]}" for h in hist)
+    try:
+        r = get_llm().chat.completions.create(
+            model="glm-4-flash-250414",
+            messages=[{"role": "user", "content": REWRITE_Q_PROMPT.format(history=history, question=question)}],
+            temperature=0.1)
+        rq = r.choices[0].message.content.strip().strip('"').split("\n")[0][:80]
+        return rq or question
+    except Exception:
+        return question  # 重写失败降级为原问题
+
+
+def answer_dispatch(q: str, session_id: str = "default"):
+    """检索链路: standalone 重写 → 干净检索; 生成链路: 带历史(指代) + 拒答降级"""
+    route = route_question(q)
+    history = mem_history_block(session_id)
+    # ① Standalone 重写: 历史中的"那/它/满10年呢" → 独立完整问题
+    sq = standalone_rewrite(session_id, q)
+    if route == "agentic":
+        r = agentic_answer(sq, verbose=False)
+        # ② 拒答降级: 库里真没有时, 用宽泛背景 + 历史再答一次(外推+标注不确定)
+        if history and ("未找到" in r["answer"] or "未提及" in r["answer"]):
+            r = agentic_answer(history + "\n当前问题: " + q +
+                               "\n(若资料无直接答案,基于最相关已有规定说明现状,并明确指出无规定建议咨询HR)",
+                               verbose=False)
+        return {"answer": r["answer"], "tokens": {"in": 0, "out": 0},
+                "steps": r["round_no"] + 2, "trace": r["trace"] + [{"node": "standalone_rewrite", "rewritten": sq}]}
+    r = answer_simple(sq)
+    if history and ("未找到" in r["answer"] or "未提及" in r["answer"]):
+        r2 = answer_simple(history + "\n当前问题: " + q +
+                           "\n(若资料无直接答案,基于最相关已有规定说明现状,并明确指出无规定建议咨询HR)")
+        if "未找到" not in r2["answer"]:
+            r = r2
+    return r
+
+# ---------- SSE 流式 ----------
+def sse_gen(question: str, session_id: str):
+    t0 = time.time()
+    route = route_question(question)
+    yield f"data: {json.dumps({'type':'route','route':route}, ensure_ascii=False)}\n\n"
+    if route == "simple":
+        r = answer_dispatch(question, session_id)
+        for chunk in _split_stream(r["answer"]):
+            yield f"data: {json.dumps({'type':'delta','content':chunk}, ensure_ascii=False)}\n\n"
+            time.sleep(0.03)
+        tin, tout, steps, trace = r["tokens"]["in"], r["tokens"]["out"], 1, r["trace"]
+    else:
+        r = answer_dispatch(question, session_id)
+        for t in r["trace"]:
+            yield f"data: {json.dumps({'type':'trace','node':t['node']}, ensure_ascii=False)}\n\n"
+        for chunk in _split_stream(r["answer"]):
+            yield f"data: {json.dumps({'type':'delta','content':chunk}, ensure_ascii=False)}\n\n"
+            time.sleep(0.03)
+        tin, tout, steps, trace = 0, 0, r["steps"], r["trace"]
+    latency = int((time.time() - t0) * 1000)
+    mem_save(session_id, question, r["answer"])   # 写入短期记忆
+    log_trace(session_id, route, question, steps, tin, tout, latency, r["answer"], trace)
+    yield f"data: {json.dumps({'type':'done','steps':steps,'latency_ms':latency}, ensure_ascii=False)}\n\n"
+
+def _split_stream(text, n=6):
+    for i in range(0, len(text), n):
+        yield text[i:i+n]
+
+# ---------- 接口 ----------
+class ChatReq(BaseModel):
+    message: str
+    session_id: Optional[str] = None
+    stream: bool = False
+
+@app.post("/v1/chat/completions")
+def chat(req: ChatReq):
+    sid = req.session_id or str(uuid.uuid4())[:8]
+    t0 = time.time()
+    r = answer_dispatch(req.message, sid)
+    latency = int((time.time() - t0) * 1000)
+    mem_save(sid, req.message, r["answer"])   # 写入短期记忆
+    log_trace(sid, route_question(req.message), req.message, r["steps"],
+              r["tokens"]["in"], r["tokens"]["out"], latency, r["answer"], r["trace"])
+    return {"session_id": sid, "answer": r["answer"], "steps": r["steps"],
+            "tokens": r["tokens"], "cost_yuan": cost_of(r["tokens"]["in"], r["tokens"]["out"])}
+
+@app.get("/memory/{session_id}")
+def get_memory(session_id: str):
+    """查看某会话的短期记忆(调试用)"""
+    return {"session_id": session_id, "history": mem_load(session_id),
+            "max_turns": MAX_TURNS}
+
+@app.get("/v1/chat/stream")
+def chat_stream(msg: str, session_id: Optional[str] = None):
+    sid = session_id or str(uuid.uuid4())[:8]
+    return StreamingResponse(sse_gen(msg, sid), media_type="text/event-stream",
+                             headers={"X-Session-Id": sid})
+
+@app.get("/")
+def index():
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(Path(__file__).parent.joinpath("web.html").read_text(encoding="utf-8"))
+
+@app.get("/stats")
+def stats():
+    rows = _conn.execute("SELECT * FROM daily_cost ORDER BY day DESC LIMIT 7").fetchall()
+    total = _conn.execute("SELECT COUNT(*), SUM(tokens_in), SUM(tokens_out) FROM traces").fetchone()
+    routes = _conn.execute("SELECT route, COUNT(*) FROM traces GROUP BY route").fetchall()
+    return {"last7days": [{"day": r[0], "calls": r[1], "tokens_in": r[2], "tokens_out": r[3],
+                           "cost_yuan": cost_of(r[2], r[3])} for r in rows],
+            "total": {"calls": total[0], "tokens_in": total[1], "tokens_out": total[2]},
+            "routes": {r[0]: r[1] for r in routes}}
+
+@app.get("/trace/{session_id}")
+def get_trace(session_id: str):
+    rows = _conn.execute("SELECT ts,route,question,steps,latency_ms,trace_json FROM traces WHERE session_id=? ORDER BY id",
+                         (session_id,)).fetchall()
+    return {"session_id": session_id, "turns": [
+        {"ts": r[0], "route": r[1], "question": r[2], "steps": r[3], "latency_ms": r[4],
+         "trace": json.loads(r[5])} for r in rows]}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8000)

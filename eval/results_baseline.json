@@ -1,0 +1,1535 @@
+{
+ "summary": {
+  "n": 40,
+  "hit@5": 95.0,
+  "covered_rate": 80.0,
+  "hallucination_rate": 2.5,
+  "cite_correct_rate": 72.5,
+  "total_tokens_in": 30585,
+  "total_tokens_out": 3868,
+  "elapsed_s": 259.7,
+  "judge_version": "v2-3vote"
+ },
+ "results": [
+  {
+   "id": "K01",
+   "type": "knowledge",
+   "question": "出差住宿标准是多少钱一晚？",
+   "expect": "分级别分城市:L1-L2一线400/新一线300/其他250;L3-L4一线550/新一线450/其他350;L5+一线800/新一线650/其他500(元/晚)",
+   "evidence": "差旅管理制度_v3.2 3.2节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "出差住宿标准根据城市分类和员工级别不同而有所差异。具体标准如下（元/晚，含服务费）：\n\n- **一线城市**：\n  - L1-L2 级别：400 元/晚\n  - L3-L4 级别：550 元/晚\n  - L5 及以上级别：800 元/晚\n\n- **新一线城市**：\n  - L1-L2 级别：300 元/晚\n  - L3-L4 级别：450 元/晚\n  - L5 及以上级别：650 元/晚\n\n- **其他城市**：\n  - L1-L2 级别：250 元/晚\n  - L3-L4 级别：350 元/晚\n  - L5 及以上级别：500 元/晚\n\n此外，如果同性别同事出差要求合住，每人标准上浮 20%。因会议酒店价格、重大节假日等原因确需超标住宿的，须事先经部门总监邮件批准[来源: 差旅管理制度_v3.2]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了所有核心要点且无编造信息",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了所有核心要点且无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了所有核心要点且无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了所有核心要点且结论一致，未添加额外信息"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 961,
+    "out": 232
+   }
+  },
+  {
+   "id": "K02",
+   "type": "knowledge",
+   "question": "L2级别的员工去上海出差，坐飞机可以订公务舱吗？",
+   "expect": "不可以。L1-L2只能订经济舱，公务舱仅L5及以上",
+   "evidence": "差旅管理制度_v3.2 2.2节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "未找到。根据参考资料[片段1]中的“交通工具标准”表格，L1-L2级别的员工去上海出差，乘坐飞机的标准是经济舱，没有提及公务舱。资料中没有明确说明L2级别员工是否可以例外订公务舱。因此，无法确定L2级别的员工去上海出差是否可以坐飞机订公务舱。[来源: 差旅管理制度_v3.2 · 2. 交通标准]",
+   "judge": {
+    "covered": false,
+    "hallucination": false,
+    "reason": "系统回答未明确给出L5及以上可以订公务舱的结论",
+    "votes": [
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未明确给出L5及以上可以订公务舱的结论"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未明确给出结论，仅说明了L1-L2只能订经济舱，但未覆盖公务舱仅L5及以上的要点"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未明确给出L5及以上可以订公务舱的结论"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 984,
+    "out": 91
+   }
+  },
+  {
+   "id": "K03",
+   "type": "knowledge",
+   "question": "出差餐补每天多少钱？境外呢？",
+   "expect": "境内100元/天，境外200元/天(折合人民币)；公司提供工作餐当天餐补减半",
+   "evidence": "差旅管理制度_v3.2 4.1/4.2/4.3节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "出差餐补每天100元，境外出差补贴每天200元（折合人民币报销）[来源: 差旅管理制度_v3.2]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了境内和境外的餐补金额，但未提及餐补减半的规则",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了境内和境外的餐补金额，但未提及餐补减半的规则"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了境内和境外的餐补金额，但未提及餐补减半的规则"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了境内和境外的餐补金额，但未提及餐补减半的规则"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 867,
+    "out": 33
+   }
+  },
+  {
+   "id": "K04",
+   "type": "knowledge",
+   "question": "出差回来最晚什么时候提交报销？",
+   "expect": "返回后10个工作日内，逾期不予受理(不可抗力除外)",
+   "evidence": "差旅管理制度_v3.2 5.1节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]和[片段3]，出差回来最晚应在费用发生后30天内提交报销，跨年费用最迟次年1月15日前提交[来源: 费用报销管理细则_v1.5]。",
+   "judge": {
+    "covered": false,
+    "hallucination": false,
+    "reason": "系统回答未提及参考答案中的核心要点",
+    "votes": [
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未提及参考答案中的核心要点"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未提及参考答案中的核心要点"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未提及核心要点'后10个工作日内'，但提供了其他相关信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": false,
+   "tokens": {
+    "in": 724,
+    "out": 51
+   }
+  },
+  {
+   "id": "K05",
+   "type": "knowledge",
+   "question": "出差住酒店超过标准了怎么办？",
+   "expect": "因会议酒店/节假日等确需超标，须事前经部门总监邮件批准，事后补批无效",
+   "evidence": "差旅管理制度_v3.2 3.3节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "因会议酒店价格、重大节假日等原因确需住酒店超标，须**事前**经部门总监邮件批准，事后补批无效。[来源: 差旅管理制度_v3.2 · 3. 住宿标准]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，包括超标原因、批准流程和补批无效，结论一致且未添加额外信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括超标原因、批准流程和补批无效，结论一致且未添加额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括超标原因、事前批准要求和事后补批无效的结论，且未添加额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括超标原因、批准流程和无效性，结论一致且未添加额外信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 917,
+    "out": 50
+   }
+  },
+  {
+   "id": "K06",
+   "type": "knowledge",
+   "question": "和同事合住酒店，标准能提高吗？",
+   "expect": "可以，同性别同事合住每人标准上浮20%",
+   "evidence": "差旅管理制度_v3.2 3.4节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]中的差旅管理制度，同性别同事出差可要求合住，合住时每人标准上浮20%。因此，合住酒店时，住宿费标准可以提高20%。[来源: 差旅管理制度_v3.2]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 835,
+    "out": 56
+   }
+  },
+  {
+   "id": "K07",
+   "type": "knowledge",
+   "question": "去苏州出差能坐飞机吗？苏州有高铁吗？",
+   "expect": "苏州高铁可达且单程4小时内原则上不选飞机(L5以上不受限)；需先确认高铁时长",
+   "evidence": "差旅管理制度_v3.2 2.3节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]中的“2.3 单程 4 小时以内的高铁可达城市，原则上不选择飞机（L5 及以上不受此限）。”，苏州是一个可以通过高铁在单程4小时内到达的城市。因此，一般情况下，去苏州出差不应选择飞机，除非是总监及以上级别（L5及以上）的员工。\n\n关于苏州是否有高铁，参考资料中并未直接提及，但根据其作为新一线城市的分类（参考资料[片段2]），通常新一线城市都具备高铁网络，因此可以推断苏州有高铁。不过，具体信息需要进一步核实。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心结论，但推断苏州有高铁的信息在参考资料中未直接提及",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心结论，但推断苏州有高铁的信息在参考资料中未直接提及"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括高铁可达且单程4小时内原则上不选飞机（L5以上不受限），并提及了需先确认高铁时长，结论一致且无编造信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括高铁可达且单程4小时内原则上不选飞机（L5以上不受限），并提及了需先确认高铁时长，结论一致且无编造信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": false,
+   "tokens": {
+    "in": 923,
+    "out": 125
+   }
+  },
+  {
+   "id": "K08",
+   "type": "knowledge",
+   "question": "市内跨区出差当天来回，有住宿补贴吗？有餐补吗？",
+   "expect": "无住宿补贴，有餐补(100元/天)和市内交通报销",
+   "evidence": "差旅管理制度_v3.2 4.4节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]和[片段4]：\n\n- 市内跨区出差（当日往返）不享受住宿标准，因此没有住宿补贴。\n- 市内跨区出差（当日往返）享受餐补，但未在资料中明确具体金额。\n\n[来源: 差旅管理制度_v3.2]",
+   "judge": {
+    "covered": false,
+    "hallucination": false,
+    "reason": "系统回答未明确说明餐补金额，与参考答案要点不一致",
+    "votes": [
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未明确说明餐补金额，与参考答案要点不一致"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未明确说明餐补金额，与参考答案要点不一致"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了无住宿补贴和有餐补的核心结论，但未明确餐补金额，符合要求。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 766,
+    "out": 73
+   }
+  },
+  {
+   "id": "K09",
+   "type": "knowledge",
+   "question": "年假有几天？",
+   "expect": "入职满1年5天，满3年10天，满5年15天；当年有效可结转至次年3月31日",
+   "evidence": "考勤与假期管理制度_v2.0 2.1节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "年假的天数根据入职年限不同而有所差异：\n- 入职满 1 年：5 天\n- 入职满 3 年：10 天\n- 入职满 5 年：15 天\n\n年假当年有效，可以结转至次年 3 月 31 日。[来源: 考勤与假期管理制度_v2.0 · 2. 假期种类与天数]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，包括年假天数和结转规则，结论一致且无编造信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括年假天数和结转规则，结论一致且无编造信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括年假天数和结转规则，结论一致且无编造信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括年假天数和结转规则，结论一致且无编造信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 818,
+    "out": 89
+   }
+  },
+  {
+   "id": "K10",
+   "type": "knowledge",
+   "question": "事假扣工资吗？",
+   "expect": "扣，事假无薪，按日扣除日薪(日薪=月薪/21.75)，全年累计不超15天",
+   "evidence": "考勤与假期管理制度_v2.0 2.3节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]中的“2.3 事假：无薪，按日扣除日薪（日薪 = 月薪 / 21.75）”，事假期间无薪，并且会按日扣除日薪。因此，事假会扣工资[来源: 考勤与假期管理制度_v2.0]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，包括无薪、按日扣除日薪的计算方式和事假扣工资的结论，且未包含额外信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括无薪、按日扣除日薪的计算方式和事假扣工资的结论，且未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了事假无薪和按日扣除日薪的结论，且未添加额外信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括事假无薪和按日扣除日薪的计算方式，结论一致且未添加额外信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 746,
+    "out": 74
+   }
+  },
+  {
+   "id": "K11",
+   "type": "knowledge",
+   "question": "请3天假需要谁批准？",
+   "expect": "3-5天需直属主管+部门负责人两级审批；1-2天仅直属主管",
+   "evidence": "考勤与假期管理制度_v2.0 3.2节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]中的“3.2 审批权限”规定，请假3天的审批权限为直属主管和部门负责人。因此，请3天假需要直属主管和部门负责人共同批准。[来源: 考勤与假期管理制度_v2.0]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，结论一致，无编造信息",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论一致，无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和依据均一致，且未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和依据均一致，且未包含额外信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 817,
+    "out": 61
+   }
+  },
+  {
+   "id": "K12",
+   "type": "knowledge",
+   "question": "迟到会怎么样？",
+   "expect": "每月前2次免罚，第3次起每次扣50元；10:00后到岗算迟到",
+   "evidence": "考勤与假期管理制度_v2.0 1.3节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]【考勤与假期管理制度_v2.0 · 1. 工作时间】中的规定，迟到定义是超过弹性窗口（10:00 后）到岗。对于迟到，公司有以下处理方式：\n- 每月前 2 次迟到免罚。\n- 第 3 次起每次扣款 50 元。\n\n[来源: 考勤与假期管理制度_v2.0]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，包括迟到定义和处罚规则，结论与数字一致，且未包含额外信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括迟到定义和处罚规则，结论与数字一致，且未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括迟到定义和处罚规则，结论与数字一致，且未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括迟到定义和处罚规则，结论一致且无编造信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 819,
+    "out": 98
+   }
+  },
+  {
+   "id": "K13",
+   "type": "knowledge",
+   "question": "周末加班怎么补偿？",
+   "expect": "二选一:调休1:1或加班费周末2倍；调休3个月内有效；L4及以上管理岗不适用",
+   "evidence": "考勤与假期管理制度_v2.0 4.2/4.3/4.4节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]中的“4.2 加班补偿二选一：调休（1:1）或加班费（工作日 1.5 倍、周末 2 倍、法定节假日 3 倍）”，周末加班的补偿方式有两种：可以选择调休（1:1）或者获得加班费，加班费的计算标准为周末的工资的2倍[来源: 考勤与假期管理制度_v2.0]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了加班补偿方式（调休1:1或加班费周末2倍）的核心要点，但未提及调休有效期限和L4及以上管理岗不适用的情况。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了加班补偿方式（调休1:1或加班费周末2倍）的核心要点，但未提及调休有效期限和L4及以上管理岗不适用的情况。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了加班补偿方式（调休1:1或加班费周末2倍）的核心要点，但未提及调休有效期限和L4及以上管理岗不适用的情况。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了加班补偿方式（调休1:1或周末2倍）的核心要点，但未提及调休有效期限和L4及以上管理岗不适用的情况。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 803,
+    "out": 103
+   }
+  },
+  {
+   "id": "K14",
+   "type": "knowledge",
+   "question": "病假期间工资怎么算？",
+   "expect": "3天以内不扣薪；3天以上按当地最低工资标准的80%发放",
+   "evidence": "考勤与假期管理制度_v2.0 2.2节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]中的“2.2 病假”规定，病假期间工资的计算方式如下：\n- 需要提供二级以上医院证明。\n- 3天以内病假不扣薪。\n- 3天以上按当地最低工资标准的80%发放病假工资。\n\n[来源: 考勤与假期管理制度_v2.0]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 800,
+    "out": 82
+   }
+  },
+  {
+   "id": "K15",
+   "type": "knowledge",
+   "question": "可以远程办公吗？",
+   "expect": "转正后每月最多4天，提前1天申请；试用期原则上不批",
+   "evidence": "考勤与假期管理制度_v2.0 5.1节 + 入职指南",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "可以远程办公。根据参考资料[片段1]【考勤与假期管理制度_v2.0 · 5. 远程办公】中的规定，每月可以申请最多4天远程办公，并且需要提前1天申请。在远程办公期间，需要保持企业微信在线，并准时参加会议。[来源: 考勤与假期管理制度_v2.0]",
+   "judge": {
+    "covered": false,
+    "hallucination": false,
+    "reason": "系统回答未提及试用期原则上不批的要点",
+    "votes": [
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未提及试用期原则上不批的要点"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未提及试用期原则上不批的要点"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未提及试用期原则上不批的要点"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 562,
+    "out": 79
+   }
+  },
+  {
+   "id": "K16",
+   "type": "knowledge",
+   "question": "年假可以半天半天请吗？",
+   "expect": "可以，年假按0.5天为单位拆分使用",
+   "evidence": "考勤与假期管理制度_v2.0 3.4节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]中的“3.1 请假须提前 1 个工作日在 OA 系统提交，紧急情况可事后 24 小时内补办。”和“3.4 年假可按 0.5 天为单位拆分使用”，可以得知年假可以按 0.5 天为单位拆分使用[来源: 考勤与假期管理制度_v2.0]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答包含了参考答案的核心结论，且未添加额外信息",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答包含了参考答案的核心结论，且未添加额外信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答包含了参考答案的核心结论，并提供了完整的依据来源。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答包含了参考答案的核心结论，且未添加额外信息"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 821,
+    "out": 89
+   }
+  },
+  {
+   "id": "K17",
+   "type": "knowledge",
+   "question": "请客户吃饭能报销吗？",
+   "expect": "可以，业务招待单次1000元以上须事前审批，报销时填《业务招待登记表》",
+   "evidence": "费用报销管理细则_v1.5 1.3节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]和[片段4]，客户吃饭属于业务招待费用，但需要满足以下条件才能报销：\n\n1. 单次费用在1000元以下，或单次费用在1000元以上但已获得事前审批。\n2. 报销时须填写《业务招待登记表》，注明参与人、事由、客户公司。\n\n如果不符合上述条件，客户吃饭的费用将不予报销。[来源: 费用报销管理细则_v1.5]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 650,
+    "out": 104
+   }
+  },
+  {
+   "id": "K18",
+   "type": "knowledge",
+   "question": "电子发票怎么报销？",
+   "expect": "OA财务报销模块提交，打印件+PDF原文件(财务查重防重复报销)",
+   "evidence": "费用报销管理细则_v1.5 2.2节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]和[片段4]，电子发票的报销要求如下：\n\n1. 提供增值税普通发票或专用发票的打印件。\n2. 同时提交 PDF 原文件，以防止重复报销（财务会进行查重）。\n3. 发票抬头应为“深圳市知了科技有限公司”，纳税人识别号为“91440300MAK572BU7Q”。\n4. 提交方式：通过 OA 系统的“财务报销”模块，拍照上传发票打印件并填写明细。\n\n[来源: 文档名]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，结论一致，无编造信息",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论一致，无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论一致，无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论一致，无编造信息"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": false,
+   "tokens": {
+    "in": 687,
+    "out": 122
+   }
+  },
+  {
+   "id": "K19",
+   "type": "knowledge",
+   "question": "公司发票抬头和税号是什么？",
+   "expect": "抬头:深圳市知了科技有限公司；税号:91440300MAK572BU7Q",
+   "evidence": "费用报销管理细则_v1.5 2.3节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "公司发票抬头为“深圳市知了科技有限公司”，纳税人识别号为“91440300MAK572BU7Q”。[来源: 费用报销管理细则_v1.5]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答包含了参考答案的所有核心要点，结论一致且无编造信息",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答包含了参考答案的所有核心要点，结论一致且无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答包含了参考答案的所有核心要点，结论一致且无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答包含了参考答案的所有核心要点，结论一致且无编造信息"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 700,
+    "out": 44
+   }
+  },
+  {
+   "id": "K20",
+   "type": "knowledge",
+   "question": "报销的钱什么时候到账？",
+   "expect": "每周四统一打款，遇节假日顺延；审批链:主管→财务复核→出纳",
+   "evidence": "费用报销管理细则_v1.5 3.2/3.4节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]中的“3.4 打款周期：每周四统一打款，遇节假日顺延。”，报销的钱会在每周四统一打到员工账户，如果遇到节假日则顺延到下一个工作日。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了打款周期和节假日顺延的核心要点，但未提及审批链信息",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了打款周期和节假日顺延的核心要点，但未提及审批链信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了打款周期和节假日顺延的核心要点，但未提及审批链信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了打款周期和节假日顺延的核心要点，但未提及审批链信息"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": false,
+   "tokens": {
+    "in": 616,
+    "out": 50
+   }
+  },
+  {
+   "id": "K21",
+   "type": "knowledge",
+   "question": "培训课程的钱能报吗？",
+   "expect": "可以，岗位相关课程单次500元内部门负责人审批，500以上加签HRVP",
+   "evidence": "费用报销管理细则_v1.5 1.5节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料，公司按50%的比例报销考证费用，每人每年最高报销金额为3000元。资料中并未提及培训课程费用的报销政策，因此未找到相关信息[来源: 培训与学习发展管理办法_v1.0]。",
+   "judge": {
+    "covered": false,
+    "hallucination": false,
+    "reason": "系统回答未提及岗位相关课程费用审批政策，仅提及考证费用报销政策",
+    "votes": [
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未提及岗位相关课程费用审批政策，仅提及考证费用报销政策"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未提及岗位相关课程费用审批政策，仅提及考证费用报销政策"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未提及岗位相关课程费用的审批政策，仅提及考证费用报销政策"
+     }
+    ]
+   },
+   "hit5": false,
+   "cite_ok": false,
+   "tokens": {
+    "in": 422,
+    "out": 54
+   }
+  },
+  {
+   "id": "K22",
+   "type": "knowledge",
+   "question": "哪种情况报销会被拒？",
+   "expect": "超30天时限/发票抬头税号错/招待无事前审批/酒水香烟(餐费内可含须注明)/个人消费",
+   "evidence": "费用报销管理细则_v1.5 第4节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据提供的参考资料，以下情况报销会被拒：\n\n1. 超过30天时限的报销（参考资料[片段1]）。\n2. 发票抬头、税号错误的报销（参考资料[片段1]）。\n3. 无事前审批的业务招待，且单次金额 ≥1000元的报销（参考资料[片段1]）。\n4. 酒水、香烟的报销（业务招待中餐费可含酒水，但须在登记表中注明；与工作无关的个人消费报销也会被拒）（参考资料[片段1]）。\n5. 虚假报销（全额追回并视情节给予警告至解除劳动合同处理）（参考资料[片段2]）。\n6. 电子发票重复报销（按虚假报销处理）（参考资料[片段2]）。\n7. 超过10个工作日返回后未提交的差旅费报销（不可抗力除外）（参考资料[片段3]）。\n\n[来源: 文档名]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，未包含额外信息",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，未包含额外信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，但多出了几项未在参考答案中提及的内容"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，未包含额外信息"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": false,
+   "tokens": {
+    "in": 599,
+    "out": 205
+   }
+  },
+  {
+   "id": "K23",
+   "type": "knowledge",
+   "question": "报销金额多大要CFO签？",
+   "expect": "单笔5000元以上加签CFO，20000元以上加签CEO",
+   "evidence": "费用报销管理细则_v1.5 3.5节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料，报销金额达到或超过5000元时需要加签CFO。这适用于费用报销和采购审批两种情况：\n\n1. 费用报销方面：\n   - 在费用报销管理中，单笔金额 ≥5000 元需要加签 CFO（片段1）。\n   - 在差旅管理制度中，报销金额 5000 元以上需加签 CFO（片段2）。\n\n2. 采购审批方面：\n   - 在采购管理流程中，采购金额在5001-20000元时，需要加签CFO（片段4）。\n\n因此，无论是费用报销还是采购，金额达到或超过5000元就需要CFO签字[来源: 文档名]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，结论一致，但未提及20000元以上加签CEO的要点",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论一致，但未提及20000元以上加签CEO的要点"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论一致，但未提及20000元以上加签CEO的要点"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论一致，但未提及20000元以上加签CEO的要点"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": false,
+   "tokens": {
+    "in": 816,
+    "out": 149
+   }
+  },
+  {
+   "id": "K24",
+   "type": "knowledge",
+   "question": "智能水杯能装热水吗？",
+   "expect": "可以，最高耐温95℃；但水温>45℃时TDS读数偏高，建议45℃以下读数更准",
+   "evidence": "智能水杯产品手册 Q3",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "可以，智能水杯 ZL-Cup Pro 最高耐温 95℃，可以装热水。但装热水时 TDS 读数会偏高（温度影响），建议水温 <45℃ 时读数更准。[来源: 智能水杯产品手册 · 4. 常见问题 FAQ]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了耐温95℃和45℃以下读数更准的核心要点，结论一致",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了耐温95℃和45℃以下读数更准的核心要点，结论一致"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了最高耐温95℃和45℃以下读数更准的核心要点，结论一致且未添加编造信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了耐温95℃和45℃以下读数更准的核心要点，结论一致"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 800,
+    "out": 68
+   }
+  },
+  {
+   "id": "K25",
+   "type": "knowledge",
+   "question": "水杯的TDS多少算水质差？",
+   "expect": "TDS>300时App推送预警；纯净水0-20/矿泉水20-200/自来水100-300",
+   "evidence": "智能水杯产品手册 Q1/3.2节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]，TDS数值大于300时，建议更换水源，可以认为水质较差[来源: 智能水杯产品手册 · 4. 常见问题 FAQ]。",
+   "judge": {
+    "covered": false,
+    "hallucination": false,
+    "reason": "系统回答未覆盖参考答案的TDS数值范围和对应水质结论",
+    "votes": [
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未覆盖参考答案的TDS数值范围和对应水质结论"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未覆盖参考答案的TDS数值范围和对应水质结论"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未覆盖参考答案的TDS数值范围和对应水质结论"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 894,
+    "out": 45
+   }
+  },
+  {
+   "id": "K26",
+   "type": "knowledge",
+   "question": "水杯保修多久？什么情况不保修？",
+   "expect": "整机1年(电池6个月)；人为损坏、杯盖方向进水不保修；需提供订单号",
+   "evidence": "智能水杯产品手册 Q6",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段4]和[片段3]，水杯的保修期为1年（电池保修期为6个月）。保修期内，若水杯出现质量问题，可联系客服进行维修或更换（保修期内免费，超出保修期费用：59元）。但人为损坏、进水（杯盖方向）不在保修范围[来源: 智能水杯产品手册]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了保修期、电池保修期、不保修情况及依据，无编造信息",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了保修期、电池保修期、不保修情况及依据，无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了保修期、电池保修期、不保修情况及依据，无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了保修期、电池保修期、不保修情况及依据，无编造信息"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 871,
+    "out": 82
+   }
+  },
+  {
+   "id": "K27",
+   "type": "knowledge",
+   "question": "水杯App连不上怎么办？",
+   "expect": "①开手机蓝牙②杯盖开合唤醒③删配对重加④长按杯底复位键5秒",
+   "evidence": "智能水杯产品手册 Q5",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段3]【智能水杯产品手册 · 4. 常见问题 FAQ】，如果智能水杯App连不上，可以尝试以下步骤：\n1. 确认手机蓝牙已开启；\n2. 杯盖开合一次唤醒蓝牙；\n3. 删除配对记录重新添加；\n4. 以上无效时，长按杯底复位键5秒。\n\n[来源: 智能水杯产品手册 · 4. 常见问题 FAQ]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了所有参考答案要点，结论和步骤一致，未添加额外信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了所有参考答案要点，结论和步骤一致，未添加额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了所有参考答案要点，结论和步骤一致，未添加额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了所有参考答案要点，结论和步骤一致，未添加额外信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 949,
+    "out": 107
+   }
+  },
+  {
+   "id": "K28",
+   "type": "knowledge",
+   "question": "智能门锁没电了打不开怎么办？",
+   "expect": "用Type-C充电宝接底部应急充电口临时供电开锁；电池8节5号约用12个月",
+   "evidence": "智能门锁产品手册",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "智能门锁没电了打不开时，可以采取以下解决方法：\n\n1. 使用USB充电器或移动电源通过Type-C接口为门锁充电。\n2. 充电过程中，门锁将保持锁定状态。\n3. 充电完成后，系统会自动启动。\n\n注意事项：\n- 充电时请使用5V/2A或更高规格的充电器。\n- 避免使用劣质充电器，以免损坏门锁。\n\n此外，如果充电不可行，还可以考虑更换电池：\n1. 打开门锁底部盖板。\n2. 取出8节5号碱性电池。\n3. 更换新电池，确保正负极正确。\n4. 盖好盖板。\n\n以上信息来源于《智能门锁产品手册》和《产品知识50问(客服版)》[来源: 智能门锁产品手册, 产品知识50问(客服版)]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了使用Type-C充电宝和更换电池两种方法，结论与参考答案一致，且未添加额外信息",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了使用Type-C充电宝和更换电池两种方法，结论与参考答案一致，且未添加额外信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了使用Type-C充电宝和更换电池两种方法，结论与参考答案一致，且未添加额外信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了使用Type-C充电宝和更换电池两种方法，结论与参考答案一致，且未添加额外信息"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 688,
+    "out": 193
+   }
+  },
+  {
+   "id": "K29",
+   "type": "knowledge",
+   "question": "门锁能远程开锁吗？",
+   "expect": "不能远程开锁，仅支持远程下发临时密码",
+   "evidence": "智能门锁产品手册",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料，ZL-Lock S2智能门锁不支持远程开锁功能。如需临时授权他人开锁，可通过手机APP生成临时密码，有效期为1-30天，且仅限10次使用。同时，重要提示中明确指出，为保障用户安全，请勿尝试通过任何第三方工具实现远程开锁，违者将导致门锁系统永久失效，且公司不承担任何责任。[来源: 智能门锁产品手册]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了核心要点，结论一致，无编造信息",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了核心要点，结论一致，无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了核心要点，结论一致，无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了核心要点，结论一致，无编造信息"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 776,
+    "out": 102
+   }
+  },
+  {
+   "id": "K30",
+   "type": "knowledge",
+   "question": "蓝牙耳机能戴着游泳吗？",
+   "expect": "不能，IPX4仅防汗防小雨；单次续航6h+充电仓共24h",
+   "evidence": "蓝牙耳机产品手册",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]和[片段2]，蓝牙耳机防水等级为IPX4，仅可抵御汗水及小雨泼溅，不可用于游泳或浸泡在水中。将耳机浸泡在水中或用于游泳会导致产品永久性损坏，并失去所有保修服务[来源: 蓝牙耳机产品手册]。",
+   "judge": {
+    "covered": false,
+    "hallucination": false,
+    "reason": "系统回答未提及续航时间",
+    "votes": [
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未提及续航时间"
+     },
+     {
+      "covered": false,
+      "hallucination": false,
+      "reason": "系统回答未提及续航时间"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了防水等级IPX4及其适用范围，并表达了相同结论，无编造信息"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 802,
+    "out": 69
+   }
+  },
+  {
+   "id": "K31",
+   "type": "knowledge",
+   "question": "智能插座能接电暖器吗？",
+   "expect": "不能/不建议，最大载荷16A(3680W)，大功率电器有风险；断网后定时任务本地存储仍执行",
+   "evidence": "智能插座产品手册",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料，智能插座不能连接电暖器。电暖器属于大功率电器，单次启动电流可能超过16A，导致产品过载损坏。虽然智能插座的最大功率支持高达3680W，但严禁连接电暖器等大功率电器，以免导致产品过热、短路或火灾[来源: 智能插座产品手册]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，包括对大功率电器的结论（不能连接电暖器）和最大载荷（3680W），但未提及断网后定时任务本地存储仍执行。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括对大功率电器的结论（不能连接电暖器）和最大载荷（3680W），但未提及断网后定时任务本地存储仍执行。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括对大功率电器的结论（不能连接电暖器）和最大载荷（3680W），但未提及断网后定时任务本地存储仍执行。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了不能连接电暖器的结论，并说明了原因和最大载荷，但未提及断网后定时任务本地存储仍执行"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 428,
+    "out": 79
+   }
+  },
+  {
+   "id": "K32",
+   "type": "knowledge",
+   "question": "耳机左右耳不同步怎么办？",
+   "expect": "放回充电仓等10秒再取出即可修复",
+   "evidence": "蓝牙耳机产品手册",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "若出现双耳耳机不同步问题，请执行以下操作：\n\n1. 将两只耳机放回充电仓\n2. 保持静止状态 10 秒\n3. 取出耳机，不同步问题将自动修复\n\n若双耳不同步修复无效，请尝试将耳机放回充电仓 15 秒后再取出[来源: 蓝牙耳机产品手册 · 双耳不同步修复]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，结论和操作步骤一致，且未添加额外信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和操作步骤一致，且未添加额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和操作步骤一致，且未添加额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和操作步骤一致，且未添加额外信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 832,
+    "out": 88
+   }
+  },
+  {
+   "id": "K33",
+   "type": "knowledge",
+   "question": "客户买了水杯想退货，什么情况能退？",
+   "expect": "签收7天内无理由退(运费公司出)；8-15天仅质量问题退；超15天只修不退；已激活水杯不退",
+   "evidence": "退货退款处理SOP_v4.0 1.1-1.4节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]和[片段5]，客户购买水杯后，在自签收之日起7天内可以申请无理由退货，且退货时水杯需保持无使用痕迹。在此期间，运费由运费公司承担[来源: 片段1, 片段5]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了7天内无理由退且运费由运费公司出的核心要点",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了7天内无理由退且运费由运费公司出的核心要点"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了7天内无理由退且运费由运费公司出的核心要点"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了7天内无理由退且运费由运费公司出的核心要点"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": false,
+   "tokens": {
+    "in": 619,
+    "out": 66
+   }
+  },
+  {
+   "id": "K34",
+   "type": "knowledge",
+   "question": "退款多久到账？",
+   "expect": "验收通过后原路退款1-3个工作日；支付宝/微信即时-24h，银行卡1-3天",
+   "evidence": "退货退款处理SOP_v4.0 2.5节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料【片段3】中的“2.5 退款执行”条款，验收通过后，原路退款，**1-3 个工作日到账**（支付宝/微信即时-24h，银行卡 1-3 天）[来源: 退货退款处理SOP_v4.0]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，且未包含额外信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 837,
+    "out": 67
+   }
+  },
+  {
+   "id": "K35",
+   "type": "knowledge",
+   "question": "退货时优惠券怎么办？",
+   "expect": "整单退券自动退回(有效期重算30天)；部分退货按比例分摊",
+   "evidence": "退货退款处理SOP_v4.0 3.3节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段1]中的“3. 退款金额规则”，优惠券在退货时的处理方式如下：\n\n- **整单退货时**：优惠券自动退回，有效期重新计算30天。\n- **部分退货时**：优惠券按比例分摊。\n\n[来源: 文档名]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，没有编造额外信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，没有编造额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，未包含额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，结论和数字一致，未包含额外信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": false,
+   "tokens": {
+    "in": 715,
+    "out": 64
+   }
+  },
+  {
+   "id": "K36",
+   "type": "knowledge",
+   "question": "客户投诉很生气要怎么处理？",
+   "expect": "立即升级组长，30分钟内电话回访，不得文字通道争执",
+   "evidence": "退货退款处理SOP_v4.0 4.3节",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料，处理客户投诉升级的路径如下：\n\n1. **组长**：首先由组长接手投诉，负责初步判断投诉类型，处理一般投诉，并在30分钟内给出解决方案。\n2. **经理**：如果组长无法解决，投诉将升级至经理处理，经理负责处理严重投诉，并在15分钟内给出解决方案。\n3. **总监**：如果经理仍无法解决，投诉将升级至总监处理，总监负责处理重大投诉，并在10分钟内给出解决方案。\n\n此外，所有投诉处理需在《客户投诉处理记录表》中详细记录，包括投诉时间、客户信息、投诉内容、处理层级、处理方案、客户确认和后续跟踪等信息。\n\n针对客户很生气的情况，应优先按照升级路径进行处理，确保问题得到及时解决，并详细记录处理过程，以避免后续的纠纷和影响公司声誉[来源: 客户投诉升级处理SOP_v2.0]。",
+   "judge": {
+    "covered": false,
+    "hallucination": true,
+    "reason": "系统回答包含额外信息且未覆盖核心要点",
+    "votes": [
+     {
+      "covered": false,
+      "hallucination": true,
+      "reason": "系统回答包含额外信息且未覆盖核心要点"
+     },
+     {
+      "covered": false,
+      "hallucination": true,
+      "reason": "系统回答包含额外信息且未覆盖核心要点"
+     },
+     {
+      "covered": false,
+      "hallucination": true,
+      "reason": "系统回答包含额外信息且未覆盖核心要点"
+     }
+    ]
+   },
+   "hit5": false,
+   "cite_ok": false,
+   "tokens": {
+    "in": 907,
+    "out": 197
+   }
+  },
+  {
+   "id": "K37",
+   "type": "knowledge",
+   "question": "广告投放ROAS多少可以加预算？",
+   "expect": "ROAS>2.5可放量，节奏每周20%；日预算不低于50美元",
+   "evidence": "广告投放操作手册_v5.2",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据参考资料[片段3]中的“放量规则”，当ROAS突破2.5时，可以逐步增加预算20%（每周不超过25%）。因此，广告投放的ROAS达到2.5以上时可以加预算[来源: 放量规则]。",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，包括ROAS>2.5可放量的结论和每周20%的节奏，但将20%修正为每周不超过25%，属于合理细节补充，未编造关键信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括ROAS>2.5可放量的结论和每周20%的节奏，但将20%修正为每周不超过25%，属于合理细节补充，未编造关键信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括ROAS>2.5可放量的结论和每周20%的节奏，但将20%调整为每周不超过25%，与参考答案不完全一致，但结论核心一致。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括ROAS>2.5可放量的结论和每周20%的节奏，但将20%调整为每周不超过25%，与参考答案不完全一致，但结论核心未变。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": false,
+   "tokens": {
+    "in": 837,
+    "out": 58
+   }
+  },
+  {
+   "id": "K38",
+   "type": "knowledge",
+   "question": "新员工工资几号发？社保怎么交？",
+   "expect": "每月10日发上月工资(节假日提前)；入职当月缴社保，公积金基数全额工资比例12%",
+   "evidence": "新员工入职指南",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "根据提供的参考资料：\n\n- 工资发放：公司每月10日为固定发薪日，当月10日为自然月首日时，工资于次月10日发放。如遇节假日或周末，则顺延至下一个工作日发放。[来源: 薪酬与福利结构说明_v1.4]\n- 社保缴纳：员工需按规定缴纳社会保险及住房公积金，具体缴纳基数为实际工资收入，比例和项目如下：\n  - 养老保险：8%\n  - 医疗保险：2%\n  - 失业保险：0.5%\n  - 工伤保险：0.2%\n  - 生育保险：0.8%\n  - 住房公积金：12%\n  注：实际工资收入为员工基本工资与绩效工资之和，但最高不超过深圳市上年度职工月平均工资的300%。社保公积金在入职当月开始缴纳。[来源: 薪酬与福利结构说明_v1.4, 新员工入职指南_2026春季版]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了工资发放时间和社保公积金缴纳的要点，结论一致但表述略有不同，未编造额外信息",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了工资发放时间和社保公积金缴纳的要点，结论一致但表述略有不同，未编造额外信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了工资发放时间和社保公积金缴纳的要点，结论一致且无编造信息"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了工资发放时间和社保公积金缴纳的要点，结论一致但表述略有不同，未编造额外信息"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 663,
+    "out": 217
+   }
+  },
+  {
+   "id": "K39",
+   "type": "knowledge",
+   "question": "试用期多久？转正流程是什么？",
+   "expect": "试用期3个月；期满前2周发起转正答辩→主管评分+HR面谈→3个工作日内通知",
+   "evidence": "新员工入职指南",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "试用期是3个月。转正流程如下：试用期3个月 → 期满前2周发起转正答辩 → 主管评分 + HR面谈 → 结果3个工作日内通知。[来源: 新员工入职指南_2026春季版 · 第 1 个月]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的所有核心要点，包括试用期限、转正答辩时间、评分及面谈流程以及通知时限，且未添加额外信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的所有核心要点，包括试用期限、转正答辩时间、评分及面谈流程以及通知时限，且未添加额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的所有核心要点，包括试用期限、转正答辩时间、评分及面谈流程以及通知时限，且未添加额外信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的所有核心要点，包括试用期限、转正答辩时间、评分及面谈流程以及通知时限，且未添加额外信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 556,
+    "out": 58
+   }
+  },
+  {
+   "id": "K40",
+   "type": "knowledge",
+   "question": "收到可疑邮件怎么办？",
+   "expect": "识别钓鱼邮件5特征；不点链接不下载附件；已中招30分钟内报IT",
+   "evidence": "信息安全意识培训",
+   "check": "keyword",
+   "must_refuse": false,
+   "answer": "收到可疑邮件时，应立即向 IT 部门报告，不得自行处理。根据参考资料，以下是识别钓鱼邮件的关键特征：\n\n1. **发件人地址异常**：邮件地址与官方地址不符，如域名相似但拼写错误。\n2. **紧急或威胁性语言**：使用“账户即将冻结”、“限时验证”等制造紧迫感的词汇。\n3. **要求提供敏感个人信息**：直接索要密码、身份证号、银行卡信息等。\n4. **链接或附件异常**：链接指向非官方域名，或附件为 `.exe`、`.scr` 等高危文件类型。\n5. **格式或排版不规范**：邮件内容存在错别字、标点符号错误，或排版混乱与官方邮件风格不符。\n\n严禁点击来源不明的邮件附件或链接，严禁回复包含个人敏感信息的邮件。[来源: 信息安全意识培训 · 一、钓鱼邮件识别]",
+   "judge": {
+    "covered": true,
+    "hallucination": false,
+    "reason": "系统回答覆盖了参考答案的核心要点，包括识别钓鱼邮件的5个特征、不点链接不下载附件的建议以及已中招30分钟内报IT的规定，结论一致且无编造信息。",
+    "votes": [
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括识别钓鱼邮件的5个特征、不点链接不下载附件的建议以及已中招30分钟内报IT的规定，结论一致且无编造信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括识别钓鱼邮件的5个特征、不点链接不下载附件的建议以及已中招30分钟内报IT的规定，结论一致且无编造信息。"
+     },
+     {
+      "covered": true,
+      "hallucination": false,
+      "reason": "系统回答覆盖了参考答案的核心要点，包括识别钓鱼邮件的5个特征、不点链接不下载附件的建议以及已中招30分钟内报IT的规定，结论一致且无编造信息。"
+     }
+    ]
+   },
+   "hit5": true,
+   "cite_ok": true,
+   "tokens": {
+    "in": 758,
+    "out": 194
+   }
+  }
+ ]
+}
