@@ -186,6 +186,35 @@ TOOLS = {
 TOOLS_SCHEMA = [{"type": "function", "function": {"name": n, "description": t["desc"], "parameters": t["params"]}}
                 for n, t in TOOLS.items()]
 
+# ============ MCP 桥接(可选): 通过 MCP 协议消费远程工具 ============
+# 架构意义: Agent 与工具实现解耦 —— 工具可部署在任何语言/任何机器的 MCP Server 上
+# 用法: 启动 mcp_server.py --http (9000端口) 后, 设环境变量 USE_MCP=1 生效
+import os
+USE_MCP = os.environ.get("USE_MCP", "0") == "1"
+if USE_MCP:
+    try:
+        from mcp_client import get_bridge
+        _bridge = get_bridge()
+        # 把 MCP 上的 search_knowledge_base 挂进工具表(覆盖本地版, 走标准协议)
+        TOOLS["search_kb"] = _bridge.as_function(
+            "search_knowledge_base",
+            "在公司知识库中语义检索制度/产品/SOP/培训文档(经 MCP 协议调用远程工具服务)",
+            {"type": "object", "properties": {
+                "query": {"type": "string", "description": "检索查询词"},
+                "top_k": {"type": "integer", "description": "返回条数,默认5"}},
+             "required": ["query"]})
+        TOOLS["query_data_mcp"] = _bridge.as_function(
+            "query_business_data",
+            "自然语言查询业务数据(经 MCP 协议), 内部自动生成SQL执行",
+            {"type": "object", "properties": {
+                "question": {"type": "string", "description": "数据问题"}},
+             "required": ["question"]})
+        TOOLS_SCHEMA = [{"type": "function", "function": {"name": n, "description": t["desc"], "parameters": t["params"]}}
+                        for n, t in TOOLS.items()]
+        print(f"[MCP] 已桥接 {len(TOOLS)} 个工具(其中 MCP 远程: search_kb/query_data_mcp)")
+    except Exception as e:
+        print(f"[MCP] 桥接失败, 使用本地工具: {e}")
+
 # ============ Agent Loop ============
 # 注意: SYSTEM 必须精简——glm-4-flash 在长 system prompt + 多工具场景下会放弃工具调用
 # (实测: 长规则版对数据题直接 text 回答; 精简版稳定调工具)。细则已下沉到各工具 description。
