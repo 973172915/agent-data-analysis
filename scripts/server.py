@@ -165,6 +165,14 @@ def standalone_rewrite(session_id: str, question: str) -> str:
 def answer_dispatch(q: str, session_id: str = "default"):
     """三路分发: 数据分析→run_agent(全工具); 知识→agentic_rag/simple
     检索链路: standalone 重写 → 干净检索; 生成链路: 带历史(指代) + 拒答降级"""
+    _METRICS_BRIEF = """
+【指标口径(必须遵守)】
+- 销售额/GMV = SUM(amount) WHERE status IN ('completed','shipped')，不含 pending/refunded
+- 客单价 = SUM(amount)/COUNT(DISTINCT user_id)；平均订单金额 = AVG(amount)，两者不同
+- 退货率 = 退货订单数/总订单数×100%
+- 金额单位为元；日期格式 YYYY-MM-DD
+- 已知数据问题: 2026-02拉美缺失 / 2026-06女装部分金额×100 / E1001年假-1.5 / 5条退款日期早于下单 / 2025-11 3C大促峰值
+"""
     route = route_question(q)
     history = mem_history_block(session_id)
     # ① Standalone 重写: 历史中的"那/它/满10年呢" → 独立完整问题
@@ -173,7 +181,8 @@ def answer_dispatch(q: str, session_id: str = "default"):
     if route == "data":
         # glm-4-flash 对纯疑问句式(如"各品类销售额是多少")会当闲聊拒绝调工具,
         # 包装成动作指令后稳定触发(实测 A/B: 裸问题 0/5 触发, 包装后稳定触发)
-        action_q = f"帮我用工具查询: {sq}"
+        # 口径注入: 必须拼在 user 侧 —— 拼 SYSTEM 侧会使长 prompt 触发模型放弃工具调用(A/B 实测)
+        action_q = f"帮我用工具查询: {sq}\n\n{_METRICS_BRIEF}"
         r = run_agent(action_q, verbose=False)
         return {"answer": r["answer"], "tokens": r.get("tokens", {"in": 0, "out": 0}),
                 "steps": r["steps"], "trace": r["trace"] + [{"node": "standalone_rewrite", "rewritten": sq}]}

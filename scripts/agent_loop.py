@@ -6,6 +6,7 @@
 铁律: 模型只输出调用意图, 执行权在应用层; 步数熔断双保险
 """
 import json
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -246,9 +247,9 @@ SYSTEM = """你是公司智能助手「知了」。数据问题必须用 run_sql
 run_sql 返回的 quality.warnings 非空时必须向用户说明数据异常。两期对比用 compare_metric, 图表用 plot_chart, 指标口径查 get_metrics。知识/制度/流程问题用 search_kb, 查不到就说未找到。请假是写操作, 拟好后必须先请用户确认。知识类回答标注[来源: 文档名], 数据类给出数字和图表路径。"""
 
 
-def run_agent(question: str, max_steps=MAX_STEPS, verbose=True):
+def run_agent(question: str, max_steps=MAX_STEPS, verbose=True, extra_context: str = ""):
     messages = [
-        {"role": "system", "content": SYSTEM},
+        {"role": "system", "content": SYSTEM + (extra_context or "")},
         {"role": "user", "content": question},
     ]
     trace = []
@@ -259,6 +260,33 @@ def run_agent(question: str, max_steps=MAX_STEPS, verbose=True):
         msg = resp.choices[0].message
         # 终止条件1: 模型不再调用工具 → 认为完成
         if not msg.tool_calls:
+            # 兜底: glm-4-flash 偶发把 run_sql 意图"泄漏"为文本而不发 tool_calls
+            # 泄漏格式有两种: ①伪造 "run_sql\n{json}" ②```sql 代码块
+            # 优先取①(语法正确), 备选②(可能含非 SQLite 语法如 EXTRACT)
+            content = msg.content or ""
+            leaked_sql = None
+            m_fake = re.search(r'run_sql\s*\n?(\{"sql".+?\})', content, re.S)
+            if m_fake:
+                try:
+                    leaked_sql = json.loads(m_fake.group(1)).get("sql")
+                except Exception:
+                    leaked_sql = None
+            if not leaked_sql:
+                m_sql = re.search(r"```sql\s*(.+?)\s*```", content, re.S)
+                if m_sql:
+                    leaked_sql = m_sql.group(1).strip().rstrip(";")
+            if leaked_sql and leaked_sql.upper().startswith("SELECT"):
+                # 兜底执行: MCP 模式下 run_sql 已移除, 直接用 analysis_tools 的守护执行
+                if verbose:
+                    print(f"[step {step}] 检测到 SQL 泄漏, 应用层代执行")
+                from analysis_tools import run_sql_guarded
+                result = run_sql_guarded(leaked_sql)
+                trace.append({"step": step, "tool": "run_sql(泄漏兜底)",
+                              "args": {"sql": leaked_sql}, "result": result})
+                messages.append({"role": "assistant", "content": content})
+                messages.append({"role": "user", "content":
+                    f"SQL 已代为执行, 结果: {json.dumps(result, ensure_ascii=False)}\n请基于此结果给出最终回答(含数字与说明), 不要再输出 SQL。"})
+                continue
             trace.append({"step": step, "action": "final_answer"})
             if verbose:
                 print(f"[step {step}] 最终回答")

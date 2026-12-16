@@ -7,6 +7,7 @@
 - run_sql 强化: 行数上限 + 超时 + 耗时统计
 """
 import json
+import re
 import sqlite3
 import signal
 import threading
@@ -23,9 +24,19 @@ SQL_TIMEOUT_S = 5      # 查询超时
 
 
 # ============ run_sql 强化版 ============
+def fix_sql_dialect(sql: str) -> str:
+    """MySQL/PostgreSQL 语法 → SQLite 方言修正(模型常见泄漏)"""
+    s = sql.strip().rstrip(';')
+    # EXTRACT(YEAR FROM x) → CAST(strftime('%Y', x) AS INTEGER)
+    s = re.sub(r"EXTRACT\(YEAR FROM ([^)]+)\)", lambda m: f"CAST(strftime('%Y', {m.group(1)}) AS INTEGER)", s, flags=re.I)
+    s = re.sub(r"EXTRACT\(MONTH FROM ([^)]+)\)", lambda m: f"CAST(strftime('%m', {m.group(1)}) AS INTEGER)", s, flags=re.I)
+    s = re.sub(r"EXTRACT\(DAY FROM ([^)]+)\)", lambda m: f"CAST(strftime('%d', {m.group(1)}) AS INTEGER)", s, flags=re.I)
+    # DATE_FORMAT → strftime 略(按需扩展)
+    return s
+
 def run_sql_guarded(sql: str):
     """只读 SQL + 行数上限 + 超时 + 耗时"""
-    s = sql.strip().rstrip(";")
+    s = fix_sql_dialect(sql)
     forbidden = ["insert", "update", "delete", "drop", "alter", "create",
                  "attach", "pragma", "vacuum", "reindex"]
     low = s.lower()
