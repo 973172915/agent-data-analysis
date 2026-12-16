@@ -100,6 +100,15 @@
     box-shadow: 0 1px 3px rgba(0,0,0,.04);
   }
   .bot img { max-width: 100%; border-radius: 10px; margin-top: 10px; border: 1px solid var(--border); }
+  /* Markdown 表格渲染 */
+  .bot table, .doc-table {
+    border-collapse: collapse; margin: 10px 0; font-size: 13px; width: 100%;
+  }
+  .bot td, .bot th, .doc-table td, .doc-table th {
+    border: 1px solid var(--border); padding: 6px 10px; text-align: left;
+  }
+  .bot th, .doc-table th { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+  .bot tr:nth-child(even), .doc-table tr:nth-child(even) { background: #f8fafc; }
 
   .trace {
     align-self: flex-start; font-size: 12px; color: var(--text-dim);
@@ -222,6 +231,47 @@ function add(cls, text){
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
 }
 
+// ---------- 轻量 Markdown 渲染(表格/粗体/换行) ----------
+function renderMD(text) {
+  let html = text
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // 表格: 连续的 | 行 → <table>
+  const lines = html.split('\n');
+  let out = [], inTable = false, tableRows = [];
+  const isTableRow = l => l.trim().startsWith('|') && l.trim().endsWith('|');
+  const isSepRow = l => /^\|[\s:|-]+\|$/.test(l.trim());
+  for (const line of lines) {
+    if (isTableRow(line) && !isSepRow(line)) {
+      const cells = line.trim().slice(1, -1).split('|').map(c => c.trim());
+      if (!inTable) { inTable = true; tableRows = []; }
+      tableRows.push(cells);
+    } else {
+      if (inTable) {
+        // 输出表格(第一行是表头)
+        let t = '<table>';
+        tableRows.forEach((cells, ri) => {
+          const tag = ri === 0 ? 'th' : 'td';
+          t += '<tr>' + cells.map(c => `<${tag}>${c}</${tag}>`).join('') + '</tr>';
+        });
+        out.push(t + '</table>');
+        inTable = false; tableRows = [];
+      }
+      // 非表格行: 粗体 + 换行
+      let l = line.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      out.push(l);
+    }
+  }
+  if (inTable && tableRows.length) {
+    let t = '<table>';
+    tableRows.forEach((cells, ri) => {
+      const tag = ri === 0 ? 'th' : 'td';
+      t += '<tr>' + cells.map(c => `<${tag}>${c}</${tag}>`).join('') + '</tr>';
+    });
+    out.push(t + '</table>');
+  }
+  return out.join('\n');
+}
+
 // ---------- 会话保留: localStorage 持久化 + 会话 ID 复用 ----------
 const SID_KEY = 'zhiliao_session_id';
 const MSG_KEY = 'zhiliao_messages';
@@ -240,7 +290,12 @@ function renderHistory() {
     const msgs = JSON.parse(localStorage.getItem(MSG_KEY) || '[]');
     if (msgs.length) hideWelcome();
     for (const m of msgs) {
-      const d = add(m.cls, m.text);
+      const d = add(m.cls, '');
+      if (m.cls === 'bot') {
+        const span = document.createElement('span'); span.className = 'txt';
+        span.innerHTML = renderMD(m.text);
+        d.appendChild(span);
+      }
       if (m.chartUrl) {
         const img = document.createElement('img');
         img.src = m.chartUrl;
@@ -283,7 +338,7 @@ async function send(){
         answer += d.content;
         let span = bot.querySelector('.txt');
         if (!span) { span = document.createElement('span'); span.className = 'txt'; bot.insertBefore(span, bot.firstChild); }
-        span.textContent = answer;
+        span.innerHTML = renderMD(answer);
         chat.scrollTop = chat.scrollHeight;
       }
       else if (d.type === 'done') {
