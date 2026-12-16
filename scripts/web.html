@@ -2,43 +2,179 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>知了 · 企业智能助手</title>
 <style>
+  :root {
+    --primary: #4f46e5;
+    --primary-light: #eef2ff;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --text-dim: #64748b;
+    --user-bubble: linear-gradient(135deg, #4f46e5, #6366f1);
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: "Microsoft YaHei", sans-serif; background: #f0f2f5; height: 100vh; display: flex; flex-direction: column; }
-  header { background: #2563eb; color: #fff; padding: 14px 24px; font-size: 17px; font-weight: 500; }
-  header span { font-size: 12px; opacity: .8; margin-left: 10px; }
-  #chat { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
-  .msg { max-width: 72%; padding: 12px 16px; border-radius: 12px; line-height: 1.65; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
-  .user { align-self: flex-end; background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
-  .bot { align-self: flex-start; background: #fff; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; }
-  .trace { align-self: flex-start; font-size: 12px; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; padding: 8px 12px; border-radius: 8px; }
-  .inputbar { display: flex; gap: 10px; padding: 16px 24px; background: #fff; border-top: 1px solid #e2e8f0; }
-  input { flex: 1; padding: 12px 16px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; }
-  input:focus { border-color: #2563eb; }
-  button { padding: 12px 28px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; }
-  button:disabled { background: #94a3b8; }
-  .sugs { display: flex; gap: 8px; padding: 0 24px 12px; flex-wrap: wrap; }
-  .sug { font-size: 12px; color: #2563eb; background: #eff6ff; border: 1px solid #bfdbfe; padding: 6px 12px; border-radius: 14px; cursor: pointer; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); height: 100vh; display: flex; flex-direction: column;
+    color: var(--text);
+  }
+
+  /* ---------- 顶栏 ---------- */
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 28px; display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .logo {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--user-bubble); display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: #fff; flex-shrink: 0;
+  }
+  .htitle { font-size: 16px; font-weight: 600; }
+  .hsub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  header .spacer { flex: 1; }
+  .newchat {
+    padding: 8px 16px; border: 1px solid var(--border); background: var(--surface);
+    border-radius: 8px; font-size: 13px; color: var(--text-dim); cursor: pointer;
+    transition: all .15s;
+  }
+  .newchat:hover { border-color: var(--primary); color: var(--primary); }
+
+  /* ---------- 聊天区 ---------- */
+  #chat {
+    flex: 1; overflow-y: auto; padding: 28px 20%;
+    display: flex; flex-direction: column; gap: 18px;
+    scroll-behavior: smooth;
+  }
+  #chat::-webkit-scrollbar { width: 6px; }
+  #chat::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  @media (max-width: 900px) { #chat { padding: 20px 5%; } }
+
+  .msg {
+    max-width: 78%; padding: 13px 17px; border-radius: 14px;
+    line-height: 1.7; font-size: 14.5px; white-space: pre-wrap; word-break: break-word;
+    animation: fadein .25s ease;
+  }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .user {
+    align-self: flex-end; background: var(--user-bubble); color: #fff;
+    border-bottom-right-radius: 4px; box-shadow: 0 2px 8px rgba(79,70,229,.25);
+  }
+  .bot {
+    align-self: flex-start; background: var(--surface);
+    border: 1px solid var(--border); border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .bot img { max-width: 100%; border-radius: 10px; margin-top: 10px; border: 1px solid var(--border); }
+
+  .trace {
+    align-self: flex-start; font-size: 12px; color: var(--text-dim);
+    background: transparent; padding: 2px 4px; display: flex; align-items: center; gap: 6px;
+  }
+  .trace .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--primary);
+    animation: pulse 1.2s infinite; flex-shrink: 0;
+  }
+  @keyframes pulse { 0%,100% { opacity: .3; } 50% { opacity: 1; } }
+
+  /* ---------- 欢迎屏 ---------- */
+  .welcome { text-align: center; margin: auto; padding: 40px 20px; }
+  .welcome .big { font-size: 44px; margin-bottom: 12px; }
+  .welcome h2 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .welcome p { color: var(--text-dim); font-size: 13.5px; margin-bottom: 28px; }
+  .wcards { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .wcard {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 20px; cursor: pointer; transition: all .15s; text-align: left; min-width: 180px;
+  }
+  .wcard:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(79,70,229,.1); }
+  .wcard .ic { font-size: 20px; margin-bottom: 6px; }
+  .wcard .t { font-size: 13.5px; font-weight: 500; }
+  .wcard .d { font-size: 12px; color: var(--text-dim); margin-top: 3px; }
+
+  /* ---------- 底部输入区 ---------- */
+  .bottom { padding: 0 20% 20px; }
+  @media (max-width: 900px) { .bottom { padding: 0 5% 16px; } }
+  .sugs { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sug {
+    font-size: 12.5px; color: var(--primary); background: var(--primary-light);
+    border: 1px solid transparent; padding: 7px 14px; border-radius: 16px; cursor: pointer;
+    transition: all .15s;
+  }
+  .sug:hover { border-color: var(--primary); }
+  .inputbar {
+    display: flex; gap: 10px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.05); align-items: flex-end;
+    transition: border-color .15s;
+  }
+  .inputbar:focus-within { border-color: var(--primary); box-shadow: 0 2px 16px rgba(79,70,229,.12); }
+  input {
+    flex: 1; padding: 10px 8px; border: none; font-size: 14.5px; outline: none;
+    background: transparent; font-family: inherit;
+  }
+  button.send {
+    padding: 9px 22px; background: var(--user-bubble); color: #fff; border: none;
+    border-radius: 9px; font-size: 14px; cursor: pointer; transition: opacity .15s;
+  }
+  button.send:disabled { opacity: .45; cursor: not-allowed; }
 </style>
 </head>
 <body>
-<header>知了 · 企业智能助手<span>知识问答 · 数据查询 · 事务办理</span><button onclick="clearSession()" style="float:right;background:rgba(255,255,255,.2);border:none;color:#fff;padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer;">新会话</button></header>
-<div id="chat"></div>
-<div class="sugs">
-  <div class="sug" onclick="fill(this)">出差住宿标准是多少？</div>
-  <div class="sug" onclick="fill(this)">上月退货率最高的三个品类？</div>
-  <div class="sug" onclick="fill(this)">帮我请明天一天事假</div>
-  <div class="sug" onclick="fill(this)">年假有几天？</div>
+<header>
+  <div class="logo">🦗</div>
+  <div>
+    <div class="htitle">知了 · 企业智能助手</div>
+    <div class="hsub">知识问答 · 数据分析 · 事务办理</div>
+  </div>
+  <div class="spacer"></div>
+  <button class="newchat" onclick="clearSession()">＋ 新会话</button>
+</header>
+<div id="chat">
+  <div class="welcome" id="welcome">
+    <div class="big">🦗</div>
+    <h2>你好，我是知了</h2>
+    <p>企业知识随时问 · 业务数据一句话查 · 事务办理对话搞定</p>
+    <div class="wcards">
+      <div class="wcard" onclick="fillText('出差住宿标准是多少？')">
+        <div class="ic">📋</div><div class="t">查制度</div><div class="d">差旅 / 考勤 / 报销规定</div>
+      </div>
+      <div class="wcard" onclick="fillText('2026年11月各品类销售额，用图表展示')">
+        <div class="ic">📊</div><div class="t">查数据</div><div class="d">销售额 / 退货率 / 排名</div>
+      </div>
+      <div class="wcard" onclick="fillText('帮我请明天一天事假')">
+        <div class="ic">✍️</div><div class="t">办事务</div><div class="d">请假 / 快递 / 汇率</div>
+      </div>
+    </div>
+  </div>
 </div>
-<div class="inputbar">
-  <input id="inp" placeholder="输入问题，回车发送…" onkeydown="if(event.key==='Enter')send()">
-  <button id="btn" onclick="send()">发送</button>
+<div class="bottom">
+  <div class="sugs">
+    <div class="sug" onclick="fillText(this.textContent)">上月退货率最高的三个品类？</div>
+    <div class="sug" onclick="fillText(this.textContent)">年假有几天？</div>
+    <div class="sug" onclick="fillText(this.textContent)">报销发票丢了还能报吗？</div>
+  </div>
+  <div class="inputbar">
+    <input id="inp" placeholder="输入问题，回车发送…" onkeydown="if(event.key==='Enter')send()">
+    <button id="btn" class="send" onclick="send()">发送</button>
+  </div>
 </div>
 <script>
 const chat = document.getElementById('chat'), inp = document.getElementById('inp'), btn = document.getElementById('btn');
-function fill(el){ inp.value = el.textContent; inp.focus(); }
-function add(cls, text){ const d = document.createElement('div'); d.className = 'msg '+cls; d.textContent = text; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; }
+const welcome = document.getElementById('welcome');
+function fillText(t){ inp.value = t; inp.focus(); }
+function fill(el){ fillText(el.textContent); }
+
+function hideWelcome(){ if (welcome) welcome.style.display = 'none'; }
+function add(cls, text){
+  hideWelcome();
+  const d = document.createElement('div'); d.className = 'msg '+cls;
+  if (text) d.textContent = text;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
+}
 
 // ---------- 会话保留: localStorage 持久化 + 会话 ID 复用 ----------
 const SID_KEY = 'zhiliao_session_id';
@@ -50,17 +186,18 @@ function saveMessage(cls, text, chartUrl) {
   try {
     const msgs = JSON.parse(localStorage.getItem(MSG_KEY) || '[]');
     msgs.push({cls, text, chartUrl: chartUrl || null, ts: Date.now()});
-    localStorage.setItem(MSG_KEY, JSON.stringify(msgs.slice(-100)));  // 最多保留100条
+    localStorage.setItem(MSG_KEY, JSON.stringify(msgs.slice(-100)));
   } catch(e) {}
 }
 function renderHistory() {
   try {
     const msgs = JSON.parse(localStorage.getItem(MSG_KEY) || '[]');
+    if (msgs.length) hideWelcome();
     for (const m of msgs) {
       const d = add(m.cls, m.text);
       if (m.chartUrl) {
         const img = document.createElement('img');
-        img.src = m.chartUrl; img.style.maxWidth = '100%'; img.style.borderRadius = '8px'; img.style.marginTop = '8px';
+        img.src = m.chartUrl;
         d.appendChild(img);
       }
     }
@@ -71,14 +208,15 @@ function clearSession() {
   localStorage.removeItem(MSG_KEY);
   sessionId = 'web-' + Date.now().toString(36);
   localStorage.setItem(SID_KEY, sessionId);
-  chat.innerHTML = '';
+  chat.innerHTML = '<div class="welcome" id="welcome"><div class="big">🦗</div><h2>你好，我是知了</h2><p>企业知识随时问 · 业务数据一句话查 · 事务办理对话搞定</p></div>';
+  location.reload();
 }
 
 async function send(){
   const q = inp.value.trim(); if(!q) return;
   inp.value = ''; btn.disabled = true;
   add('user', q); saveMessage('user', q);
-  const tr = add('trace', '⟳ 思考中…');
+  const tr = add('trace', ''); tr.innerHTML = '<span class="dot"></span><span>⟳ 思考中…</span>';
   const bot = add('bot', '');
   let answer = '';
   let chartUrl = null;
@@ -86,24 +224,26 @@ async function send(){
     const es = new EventSource('/v1/chat/stream?msg=' + encodeURIComponent(q) + '&session_id=' + encodeURIComponent(sessionId));
     es.onmessage = e => {
       const d = JSON.parse(e.data);
-      if (d.type === 'route') tr.textContent = '路由: ' + d.route;
-      else if (d.type === 'trace') tr.textContent += ' → ' + d.node;
+      if (d.type === 'route') tr.innerHTML = '<span class="dot"></span><span>路由: ' + d.route + '</span>';
+      else if (d.type === 'trace') tr.innerHTML = '<span class="dot"></span><span>' + tr.textContent.replace('⟳ 思考中…','').replace('路由: '+d.route,'') + (tr.dataset.steps||'') + d.node + '</span>', tr.dataset.steps = (tr.dataset.steps||'') + d.node + ' → ';
       else if (d.type === 'chart') {
         chartUrl = d.url;
         const img = document.createElement('img');
-        img.src = d.url; img.style.maxWidth = '100%'; img.style.borderRadius = '8px'; img.style.marginTop = '8px';
-        bot.appendChild(document.createElement('br')); bot.appendChild(img);
+        img.src = d.url;
+        bot.appendChild(img);
         chat.scrollTop = chat.scrollHeight;
       }
       else if (d.type === 'delta') {
         answer += d.content;
-        // 文本写入独立 span, 避免覆盖已插入的图表 <img>
         let span = bot.querySelector('.txt');
         if (!span) { span = document.createElement('span'); span.className = 'txt'; bot.insertBefore(span, bot.firstChild); }
         span.textContent = answer;
         chat.scrollTop = chat.scrollHeight;
       }
-      else if (d.type === 'done') { tr.textContent += ' | ' + d.steps + '步 · ' + (d.latency_ms/1000).toFixed(1) + 's'; saveMessage('bot', answer, chartUrl); es.close(); btn.disabled = false; }
+      else if (d.type === 'done') {
+        tr.innerHTML = '<span style="opacity:.7">⚙ ' + (tr.dataset.steps||'') + '完成 · ' + d.steps + '步 · ' + (d.latency_ms/1000).toFixed(1) + 's</span>';
+        saveMessage('bot', answer, chartUrl); es.close(); btn.disabled = false;
+      }
     };
     es.onerror = () => { if(btn.disabled){ tr.textContent += ' | 连接结束'; btn.disabled = false; } es.close(); };
   } catch(err){ bot.textContent = '请求失败: ' + err; btn.disabled = false; }
