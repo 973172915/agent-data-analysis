@@ -23,7 +23,7 @@
 </style>
 </head>
 <body>
-<header>知了 · 企业智能助手<span>知识问答 · 数据查询 · 事务办理</span></header>
+<header>知了 · 企业智能助手<span>知识问答 · 数据查询 · 事务办理</span><button onclick="clearSession()" style="float:right;background:rgba(255,255,255,.2);border:none;color:#fff;padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer;">新会话</button></header>
 <div id="chat"></div>
 <div class="sugs">
   <div class="sug" onclick="fill(this)">出差住宿标准是多少？</div>
@@ -39,20 +39,57 @@
 const chat = document.getElementById('chat'), inp = document.getElementById('inp'), btn = document.getElementById('btn');
 function fill(el){ inp.value = el.textContent; inp.focus(); }
 function add(cls, text){ const d = document.createElement('div'); d.className = 'msg '+cls; d.textContent = text; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; }
+
+// ---------- 会话保留: localStorage 持久化 + 会话 ID 复用 ----------
+const SID_KEY = 'zhiliao_session_id';
+const MSG_KEY = 'zhiliao_messages';
+let sessionId = localStorage.getItem(SID_KEY);
+if (!sessionId) { sessionId = 'web-' + Date.now().toString(36); localStorage.setItem(SID_KEY, sessionId); }
+
+function saveMessage(cls, text, chartUrl) {
+  try {
+    const msgs = JSON.parse(localStorage.getItem(MSG_KEY) || '[]');
+    msgs.push({cls, text, chartUrl: chartUrl || null, ts: Date.now()});
+    localStorage.setItem(MSG_KEY, JSON.stringify(msgs.slice(-100)));  // 最多保留100条
+  } catch(e) {}
+}
+function renderHistory() {
+  try {
+    const msgs = JSON.parse(localStorage.getItem(MSG_KEY) || '[]');
+    for (const m of msgs) {
+      const d = add(m.cls, m.text);
+      if (m.chartUrl) {
+        const img = document.createElement('img');
+        img.src = m.chartUrl; img.style.maxWidth = '100%'; img.style.borderRadius = '8px'; img.style.marginTop = '8px';
+        d.appendChild(img);
+      }
+    }
+    if (msgs.length) chat.scrollTop = chat.scrollHeight;
+  } catch(e) {}
+}
+function clearSession() {
+  localStorage.removeItem(MSG_KEY);
+  sessionId = 'web-' + Date.now().toString(36);
+  localStorage.setItem(SID_KEY, sessionId);
+  chat.innerHTML = '';
+}
+
 async function send(){
   const q = inp.value.trim(); if(!q) return;
   inp.value = ''; btn.disabled = true;
-  add('user', q);
+  add('user', q); saveMessage('user', q);
   const tr = add('trace', '⟳ 思考中…');
   const bot = add('bot', '');
   let answer = '';
+  let chartUrl = null;
   try {
-    const es = new EventSource('/v1/chat/stream?msg=' + encodeURIComponent(q) + '&session_id=web');
+    const es = new EventSource('/v1/chat/stream?msg=' + encodeURIComponent(q) + '&session_id=' + encodeURIComponent(sessionId));
     es.onmessage = e => {
       const d = JSON.parse(e.data);
       if (d.type === 'route') tr.textContent = '路由: ' + d.route;
       else if (d.type === 'trace') tr.textContent += ' → ' + d.node;
       else if (d.type === 'chart') {
+        chartUrl = d.url;
         const img = document.createElement('img');
         img.src = d.url; img.style.maxWidth = '100%'; img.style.borderRadius = '8px'; img.style.marginTop = '8px';
         bot.appendChild(document.createElement('br')); bot.appendChild(img);
@@ -66,11 +103,13 @@ async function send(){
         span.textContent = answer;
         chat.scrollTop = chat.scrollHeight;
       }
-      else if (d.type === 'done') { tr.textContent += ' | ' + d.steps + '步 · ' + (d.latency_ms/1000).toFixed(1) + 's'; es.close(); btn.disabled = false; }
+      else if (d.type === 'done') { tr.textContent += ' | ' + d.steps + '步 · ' + (d.latency_ms/1000).toFixed(1) + 's'; saveMessage('bot', answer, chartUrl); es.close(); btn.disabled = false; }
     };
     es.onerror = () => { if(btn.disabled){ tr.textContent += ' | 连接结束'; btn.disabled = false; } es.close(); };
   } catch(err){ bot.textContent = '请求失败: ' + err; btn.disabled = false; }
 }
+// 页面加载时恢复历史消息
+renderHistory();
 </script>
 </body>
 </html>
