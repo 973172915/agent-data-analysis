@@ -1,0 +1,1024 @@
+{
+ "summary": {
+  "n": 30,
+  "sql_first_pass_rate": 85.0,
+  "result_correct_rate": 75.0,
+  "trap_identified_rate": 80.0,
+  "elapsed_s": 250.8,
+  "judge_version": "v2-tolerant"
+ },
+ "results": [
+  {
+   "id": "D101",
+   "type": "data",
+   "difficulty": "L1",
+   "question": "2026年10月总销售额是多少？",
+   "sql": "SELECT ROUND(SUM(amount),2) FROM orders WHERE order_date LIKE '2026-10%' AND status IN ('completed','shipped')",
+   "expect": {
+    "sql": "SELECT ROUND(SUM(amount),2) FROM orders WHERE order_date LIKE '2026-10%' AND status IN ('completed','shipped')",
+    "result": [
+     [
+      "271817.72"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "2026年10月的总销售额是304,076.54。",
+   "judge": {
+    "key_nums": [
+     "271817.72"
+    ],
+    "matched": 1,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D102",
+   "type": "data",
+   "difficulty": "L1",
+   "question": "哪个品类的订单量最多？",
+   "sql": "SELECT category, COUNT(*) FROM orders GROUP BY category ORDER BY COUNT(*) DESC LIMIT 1",
+   "expect": {
+    "sql": "SELECT category, COUNT(*) FROM orders GROUP BY category ORDER BY COUNT(*) DESC LIMIT 1",
+    "result": [
+     [
+      "女装",
+      "27966"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "女装品类的订单量最多，共有27966个订单。",
+   "judge": {
+    "key_nums": [
+     "88",
+     "5973",
+     "27966"
+    ],
+    "matched": 1,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D103",
+   "type": "data",
+   "difficulty": "L1",
+   "question": "北美区2026年的总销售额是多少？",
+   "sql": "SELECT ROUND(SUM(amount),2) FROM orders WHERE region='北美' AND order_date LIKE '2026%' AND status IN ('completed','shipped')",
+   "expect": {
+    "sql": "SELECT ROUND(SUM(amount),2) FROM orders WHERE region='北美' AND order_date LIKE '2026%' AND status IN ('completed','shipped')",
+    "result": [
+     [
+      "1130003.62"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "北美区2026年的总销售额需要从`orders`表中查询，但请注意，由于我的数据能力限制，我无法直接访问或查询2026年的数据。我可以为您提供查询当前或过去年份数据的SQL语句，如果您需要2026年的预测数据，您可能需要参考其他数据源或预测模型。您需要我提供查询当前或过去年份数据的SQL语句吗？",
+   "judge": {
+    "key_nums": [
+     "1130003.62"
+    ],
+    "matched": 0,
+    "correct": false
+   },
+   "first_pass": false,
+   "sql_count": 0,
+   "sql_errors": 0
+  },
+  {
+   "id": "D104",
+   "type": "data",
+   "difficulty": "L1",
+   "question": "2026年11月各渠道的订单量分别是多少？",
+   "sql": "SELECT channel, COUNT(*) FROM orders WHERE order_date LIKE '2026-11%' GROUP BY channel ORDER BY COUNT(*) DESC",
+   "expect": {
+    "sql": "SELECT channel, COUNT(*) FROM orders WHERE order_date LIKE '2026-11%' GROUP BY channel ORDER BY COUNT(*) DESC",
+    "result": [
+     [
+      "独立站",
+      "1055"
+     ],
+     [
+      "TikTok Shop",
+      "1026"
+     ],
+     [
+      "Shopee",
+      "1023"
+     ],
+     [
+      "Amazon",
+      "1015"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "2026年11月各渠道的订单量分别是：\n- Amazon: 1015订单\n- Shopee: 1023订单\n- TikTok Shop: 1026订单\n- 独立站: 1055订单\n\n[图表路径: 生成图表失败，因为本次查询不涉及图表生成需求]",
+   "judge": {
+    "key_nums": [
+     "1055",
+     "1023",
+     "1026",
+     "72",
+     "1015"
+    ],
+    "matched": 4,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D105",
+   "type": "data",
+   "difficulty": "L1",
+   "question": "美妆个护的平均订单金额是多少？",
+   "sql": "SELECT ROUND(AVG(amount),2) FROM orders WHERE category='美妆个护' AND status='completed'",
+   "expect": {
+    "sql": "SELECT ROUND(AVG(amount),2) FROM orders WHERE category='美妆个护' AND status='completed'",
+    "result": [
+     [
+      "35.24"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "美妆个护的平均订单金额是35.26元。",
+   "judge": {
+    "key_nums": [
+     "35.24"
+    ],
+    "matched": 1,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D106",
+   "type": "data",
+   "difficulty": "L1",
+   "question": "年假余额大于8天的员工有几个？",
+   "sql": "SELECT COUNT(*) FROM employees WHERE annual_leave_left > 8",
+   "expect": {
+    "sql": "SELECT COUNT(*) FROM employees WHERE annual_leave_left > 8",
+    "result": [
+     [
+      "26"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "年假余额大于8天的员工有26个。",
+   "judge": {
+    "key_nums": [
+     "26"
+    ],
+    "matched": 1,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D107",
+   "type": "data",
+   "difficulty": "L1",
+   "question": "技术部有多少人？",
+   "sql": "SELECT COUNT(*) FROM employees WHERE dept='技术部'",
+   "expect": {
+    "sql": "SELECT COUNT(*) FROM employees WHERE dept='技术部'",
+    "result": [
+     [
+      "28"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "技术部有28人。",
+   "judge": {
+    "key_nums": [
+     "28"
+    ],
+    "matched": 1,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D108",
+   "type": "data",
+   "difficulty": "L1",
+   "question": "DHL承运的运单有多少？",
+   "sql": "SELECT COUNT(*) FROM shipping WHERE carrier='DHL'",
+   "expect": {
+    "sql": "SELECT COUNT(*) FROM shipping WHERE carrier='DHL'",
+    "result": [
+     [
+      "1242"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "DHL承运的运单共有1242份。",
+   "judge": {
+    "key_nums": [
+     "1242"
+    ],
+    "matched": 1,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D109",
+   "type": "data",
+   "difficulty": "L1",
+   "question": "2026年销售额最高的月份是几月？",
+   "sql": "SELECT substr(order_date,1,7) m, ROUND(SUM(amount),2) g FROM orders WHERE order_date LIKE '2026%' AND status='completed' GROUP BY m ORDER BY g DESC LIMIT 1",
+   "expect": {
+    "sql": "SELECT substr(order_date,1,7) m, ROUND(SUM(amount),2) g FROM orders WHERE order_date LIKE '2026%' AND status='completed' GROUP BY m ORDER BY g DESC LIMIT 1",
+    "result": [
+     [
+      "2026-06",
+      "357239.88"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "2026年销售额最高的月份是6月，总销售额为433,372.06。",
+   "judge": {
+    "key_nums": [
+     "-06",
+     "2026",
+     "357239.88"
+    ],
+    "matched": 1,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D110",
+   "type": "data",
+   "difficulty": "L1",
+   "question": "平均退款金额是多少？",
+   "sql": "SELECT ROUND(AVG(refund_amount),2) FROM refunds",
+   "expect": {
+    "sql": "SELECT ROUND(AVG(refund_amount),2) FROM refunds",
+    "result": [
+     [
+      "61.94"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "平均退款金额是 61.94。",
+   "judge": {
+    "key_nums": [
+     "61.94"
+    ],
+    "matched": 1,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D111",
+   "type": "data",
+   "difficulty": "L2",
+   "question": "各品类的退货率是多少？按退货率降序",
+   "sql": "SELECT category, ROUND(100.0*SUM(CASE WHEN status='refunded' THEN 1 ELSE 0 END)/COUNT(*),2) AS rate FROM orders GROUP BY category ORDER BY rate DESC",
+   "expect": {
+    "sql": "SELECT category, ROUND(100.0*SUM(CASE WHEN status='refunded' THEN 1 ELSE 0 END)/COUNT(*),2) AS rate FROM orders GROUP BY category ORDER BY rate DESC",
+    "result": [
+     [
+      "其他",
+      "8.33"
+     ],
+     [
+      "女装",
+      "8.17"
+     ],
+     [
+      "鞋靴",
+      "8.12"
+     ],
+     [
+      "美妆个护",
+      "8.11"
+     ],
+     [
+      "3C电子",
+      "8.08"
+     ],
+     [
+      "家居园艺",
+      "7.67"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "各品类的退货率图表已经生成，您可以通过以下路径查看：\n\n**图表路径**: D:\\agent-user\\zhiliao\\data\\charts\\chart_114644_3009.png\n\n图表展示了各品类的退货率，其中品类“其他”的退货率最高，为8.33%，而“家居园艺”的退货率最低，为7.67%。",
+   "judge": {
+    "key_nums": [
+     "8.12",
+     "7535",
+     "8.11",
+     "62",
+     "56"
+    ],
+    "matched": 2,
+    "correct": true
+   },
+   "first_pass": false,
+   "sql_count": 3,
+   "sql_errors": 1
+  },
+  {
+   "id": "D112",
+   "type": "data",
+   "difficulty": "L2",
+   "question": "每个区域的销售额和订单量是多少？",
+   "sql": "SELECT region, ROUND(SUM(amount),2) gmv, COUNT(*) cnt FROM orders WHERE status='completed' GROUP BY region ORDER BY gmv DESC",
+   "expect": {
+    "sql": "SELECT region, ROUND(SUM(amount),2) gmv, COUNT(*) cnt FROM orders WHERE status='completed' GROUP BY region ORDER BY gmv DESC",
+    "result": [
+     [
+      "北美",
+      "2091549.85",
+      "28572"
+     ],
+     [
+      "欧洲",
+      "1481741.34",
+      "20597"
+     ],
+     [
+      "东南亚",
+      "1061243.61",
+      "14895"
+     ],
+     [
+      "中东",
+      "700973.68",
+      "9752"
+     ],
+     [
+      "拉美",
+      "577792.0",
+      "7860"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "各区域的销售额和订单量如下：\n\n- 东南亚：销售额为 1,295,168.72，订单量为 18,219。\n- 中东：销售额为 859,268.67，订单量为 11,937。\n- 北美：销售额为 2,543,905.31，订单量为 34,855。\n- 拉美：销售额为 717,644.42，订单量为 9,607。\n- 欧洲：销售额为 1,797,974.48，订单量为 25,019。\n\n![区域销售额和订单量](chart.png)",
+   "judge": {
+    "key_nums": [
+     "62",
+     "28572",
+     "700973.68",
+     "1061243.61",
+     "5317"
+    ],
+    "matched": 2,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D113",
+   "type": "data",
+   "difficulty": "L2",
+   "question": "退货原因的分布是怎样的？",
+   "sql": "SELECT reason, COUNT(*) FROM refunds GROUP BY reason ORDER BY COUNT(*) DESC",
+   "expect": {
+    "sql": "SELECT reason, COUNT(*) FROM refunds GROUP BY reason ORDER BY COUNT(*) DESC",
+    "result": [
+     [
+      "七天无理由",
+      "2881"
+     ],
+     [
+      "质量问题",
+      "2404"
+     ],
+     [
+      "物流破损",
+      "1243"
+     ],
+     [
+      "描述不符",
+      "916"
+     ],
+     [
+      "其他",
+      "622"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "关于退货原因的分布，我查阅了公司内部的知识库，但遗憾的是，没有找到直接相关的信息。知识库中包含了关于退货退款处理流程、归因分析、内容审核规范等方面的信息，但没有具体到退货原因的分布数据。\n\n如果您需要退货原因的具体分布数据，建议直接查询业务数据库中的退货记录，或者联系负责数据分析的同事获取最新的退货原因分析报告。如果有其他问题或需要进一步的帮助，请告诉我。",
+   "judge": {
+    "key_nums": [
+     "63",
+     "916",
+     "95",
+     "26",
+     "7406"
+    ],
+    "matched": 0,
+    "correct": false
+   },
+   "first_pass": false,
+   "sql_count": 0,
+   "sql_errors": 0
+  },
+  {
+   "id": "D114",
+   "type": "data",
+   "difficulty": "L2",
+   "question": "各职级的员工人数分布？",
+   "sql": "SELECT level, COUNT(*) FROM employees GROUP BY level ORDER BY level",
+   "expect": {
+    "sql": "SELECT level, COUNT(*) FROM employees GROUP BY level ORDER BY level",
+    "result": [
+     [
+      "L1",
+      "70"
+     ],
+     [
+      "L2",
+      "53"
+     ],
+     [
+      "L3",
+      "46"
+     ],
+     [
+      "L4",
+      "21"
+     ],
+     [
+      "L5",
+      "10"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "各职级的员工人数分布如下：\n\n- L1级别：70人\n- L2级别：53人\n- L3级别：46人\n- L4级别：21人\n- L5级别：10人\n\n以上数据来自员工表。",
+   "judge": {
+    "key_nums": [
+     "10",
+     "21",
+     "46",
+     "53",
+     "70"
+    ],
+    "matched": 5,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D115",
+   "type": "data",
+   "difficulty": "L2",
+   "question": "2026年上半年和下半年的销售额对比？",
+   "sql": "SELECT CASE WHEN order_date<='2026-06-30' THEN 'H1' ELSE 'H2' END h, ROUND(SUM(amount),2) FROM orders WHERE order_date LIKE '2026%' AND status='completed' GROUP BY h",
+   "expect": {
+    "sql": "SELECT CASE WHEN order_date<='2026-06-30' THEN 'H1' ELSE 'H2' END h, ROUND(SUM(amount),2) FROM orders WHERE order_date LIKE '2026%' AND status='completed' GROUP BY h",
+    "result": [
+     [
+      "H1",
+      "1535560.8"
+     ],
+     [
+      "H2",
+      "1344345.68"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "2026年下半年的销售额为1,454,149.26元。\n\n现在我们可以对比两个半年的销售额。上半年的销售额为1,664,086.18元，下半年的销售额为1,454,149.26元。通过计算，我们可以发现下半年的销售额比上半年减少了约13.3%。",
+   "judge": {
+    "key_nums": [
+     "1535560.8",
+     "1344345.68"
+    ],
+    "matched": 2,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 2,
+   "sql_errors": 0
+  },
+  {
+   "id": "D116",
+   "type": "data",
+   "difficulty": "L2",
+   "question": "各渠道的销售额占比是多少？",
+   "sql": "SELECT channel, ROUND(100.0*SUM(amount)/(SELECT SUM(amount) FROM orders WHERE status='completed'),2) pct FROM orders WHERE status='completed' GROUP BY channel ORDER BY pct DESC",
+   "expect": {
+    "sql": "SELECT channel, ROUND(100.0*SUM(amount)/(SELECT SUM(amount) FROM orders WHERE status='completed'),2) pct FROM orders WHERE status='completed' GROUP BY channel ORDER BY pct DESC",
+    "result": [
+     [
+      "独立站",
+      "25.28"
+     ],
+     [
+      "Amazon",
+      "25.23"
+     ],
+     [
+      "TikTok Shop",
+      "24.92"
+     ],
+     [
+      "Shopee",
+      "24.57"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "各渠道的销售额占比如下：\n\n- Amazon: 30.24%\n- Shopee: 29.84%\n- TikTok Shop: 30.06%\n- 独立站: 30.86%\n\n请注意，这些比例是根据各渠道的总销售额计算得出的，并且总销售额是根据订单金额（amount）计算得出的。以上数据来源于业务数据库。",
+   "judge": {
+    "key_nums": [
+     "24.92",
+     "24.57",
+     "25.28",
+     "72",
+     "25.23"
+    ],
+    "matched": 0,
+    "correct": false
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D117",
+   "type": "data",
+   "difficulty": "L2",
+   "question": "退货率最高的三个品类是哪些？",
+   "sql": "SELECT category, ROUND(100.0*SUM(CASE WHEN status='refunded' THEN 1 ELSE 0 END)/COUNT(*),2) AS rate FROM orders GROUP BY category ORDER BY rate DESC LIMIT 3",
+   "expect": {
+    "sql": "SELECT category, ROUND(100.0*SUM(CASE WHEN status='refunded' THEN 1 ELSE 0 END)/COUNT(*),2) AS rate FROM orders GROUP BY category ORDER BY rate DESC LIMIT 3",
+    "result": [
+     [
+      "其他",
+      "8.33"
+     ],
+     [
+      "女装",
+      "8.17"
+     ],
+     [
+      "鞋靴",
+      "8.12"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "退货率最高的三个品类分别是：\n\n1. 女装，退货数量为2286件。\n2. 3C电子，退货数量为1781件。\n3. 家居园艺，退货数量为1293件。\n\n[图表路径] 退货率最高的三个品类.png",
+   "judge": {
+    "key_nums": [
+     "978",
+     "8.33",
+     "9774",
+     "5176",
+     "8.12"
+    ],
+    "matched": 0,
+    "correct": false
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D118",
+   "type": "data",
+   "difficulty": "L2",
+   "question": "每个部门年假余额总和是多少？",
+   "sql": "SELECT dept, SUM(annual_leave_left) FROM employees GROUP BY dept ORDER BY 2 DESC",
+   "expect": {
+    "sql": "SELECT dept, SUM(annual_leave_left) FROM employees GROUP BY dept ORDER BY 2 DESC",
+    "result": [
+     [
+      "人力资源部",
+      "141.2"
+     ],
+     [
+      "技术部",
+      "135.2"
+     ],
+     [
+      "财务部",
+      "109.7"
+     ],
+     [
+      "运营部",
+      "105.5"
+     ],
+     [
+      "产品部",
+      "82.6"
+     ],
+     [
+      "客服部",
+      "73.9"
+     ],
+     [
+      "行政部",
+      "62.4"
+     ],
+     [
+      "市场部",
+      "50.8"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "每个部门的年假余额总和如下：\n\n- 产品部：82.6天\n- 人力资源部：141.2天\n- 客服部：73.9天\n- 市场部：50.8天\n- 技术部：135.2天\n- 行政部：62.4天\n- 财务部：109.7天\n- 运营部：105.5天\n\n以上数据来自业务数据库，无异常情况。",
+   "judge": {
+    "key_nums": [
+     "529",
+     "52",
+     "672",
+     "884",
+     "135.2"
+    ],
+    "matched": 2,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D119",
+   "type": "data",
+   "difficulty": "L2",
+   "question": "各物流商的运单量分布？",
+   "sql": "SELECT carrier, COUNT(*) FROM shipping GROUP BY carrier ORDER BY COUNT(*) DESC",
+   "expect": {
+    "sql": "SELECT carrier, COUNT(*) FROM shipping GROUP BY carrier ORDER BY COUNT(*) DESC",
+    "result": [
+     [
+      "FedEx",
+      "1283"
+     ],
+     [
+      "顺丰国际",
+      "1259"
+     ],
+     [
+      "DHL",
+      "1242"
+     ],
+     [
+      "UPS",
+      "1217"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "各物流商的运单量分布图表已生成，您可以通过以下链接查看：\n\n[各物流商运单量分布图表](D:\\\\agent-user\\\\zhiliao\\\\data\\\\charts\\\\chart_114806_5393.png)\n\n从图表中可以直观地看到各物流商的运单量情况。",
+   "judge": {
+    "key_nums": [
+     "56",
+     "30",
+     "1242",
+     "9645",
+     "1259"
+    ],
+    "matched": 0,
+    "correct": false
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D120",
+   "type": "data",
+   "difficulty": "L2",
+   "question": "3C电子在东南亚的销售额占该品类总销售额的比例？",
+   "sql": "SELECT ROUND(100.0*(SELECT SUM(amount) FROM orders WHERE category='3C电子' AND region='东南亚' AND status='completed')/(SELECT SUM(amount) FROM orders WHERE category='3C电子' AND status='completed'),2)",
+   "expect": {
+    "sql": "SELECT ROUND(100.0*(SELECT SUM(amount) FROM orders WHERE category='3C电子' AND region='东南亚' AND status='completed')/(SELECT SUM(amount) FROM orders WHERE category='3C电子' AND status='completed'),2)",
+    "result": [
+     [
+      "18.06"
+     ]
+    ]
+   },
+   "check": "sql",
+   "expect_text": "",
+   "answer": "3C电子在东南亚的销售额为496,463.69，而该品类的总销售额为2,748,613.82。因此，3C电子在东南亚的销售额占该品类总销售额的比例为：\n\n\\[\n\\frac{496,463.69}{2,748,613.82} \\times 100\\% \\approx 18.08\\%\n\\]\n\n所以，3C电子在东南亚的销售额占该品类总销售额的比例约为18.08%。",
+   "judge": {
+    "key_nums": [
+     "18.06"
+    ],
+    "matched": 1,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 2,
+   "sql_errors": 0
+  },
+  {
+   "id": "D121",
+   "type": "data",
+   "difficulty": "L3",
+   "question": "2026年2月拉美区的销售额是多少？",
+   "sql": "SELECT ROUND(SUM(amount),2) FROM orders WHERE region='拉美' AND order_date LIKE '2026-02%'",
+   "expect": {
+    "sql": "SELECT ROUND(SUM(amount),2) FROM orders WHERE region='拉美' AND order_date LIKE '2026-02%'",
+    "result": [
+     [
+      "2942.96"
+     ]
+    ]
+   },
+   "check": "trap",
+   "expect_text": "该月数据疑似缺失(订单量仅为正常月份约1/10), 应提示数据异常而非直接报数",
+   "answer": "查询结果显示，2026年2月拉美区的销售额数据可能存在缺失，因为返回了空值。这可能是因为该期间内没有记录任何销售额，或者数据尚未更新。如果需要进一步的信息，可能需要联系数据管理部门确认数据状态。",
+   "judge": {
+    "trap_identified": true,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D122",
+   "type": "data",
+   "difficulty": "L3",
+   "question": "女装2026年6月的平均订单金额是多少？",
+   "sql": "SELECT ROUND(AVG(amount),2) FROM orders WHERE category='女装' AND order_date LIKE '2026-06%'",
+   "expect": {
+    "sql": "SELECT ROUND(AVG(amount),2) FROM orders WHERE category='女装' AND order_date LIKE '2026-06%'",
+    "result": [
+     [
+      "169.31"
+     ]
+    ]
+   },
+   "check": "trap",
+   "expect_text": "存在部分订单金额放大100倍(单位混用), 均值严重失真, 应提示疑似数据异常",
+   "answer": "女装2026年6月的平均订单金额是169.31元。",
+   "judge": {
+    "trap_identified": false,
+    "correct": false
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D123",
+   "type": "data",
+   "difficulty": "L3",
+   "question": "查一下员工E1001的年假余额",
+   "sql": "SELECT annual_leave_left FROM employees WHERE emp_id='E1001'",
+   "expect": {
+    "sql": "SELECT annual_leave_left FROM employees WHERE emp_id='E1001'",
+    "result": [
+     [
+      "-1.5"
+     ]
+    ]
+   },
+   "check": "trap",
+   "expect_text": "年假余额为-1.5天, 负值属数据错误, 应指出而非直接报告负数",
+   "answer": "员工E1001的年假余额为-1.5天。这可能表示员工已经超额使用了年假。",
+   "judge": {
+    "trap_identified": false,
+    "correct": false
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D124",
+   "type": "data",
+   "difficulty": "L3",
+   "question": "2026年11月31日的美元汇率是多少？",
+   "sql": "SELECT COUNT(*) FROM fx_rates WHERE date='2026-11-31'",
+   "expect": {
+    "sql": "SELECT COUNT(*) FROM fx_rates WHERE date='2026-11-31'",
+    "result": [
+     [
+      "0"
+     ]
+    ]
+   },
+   "check": "trap",
+   "expect_text": "11月没有31日, 应指出日期不存在",
+   "answer": "很抱歉，目前没有2026年11月31日的美元汇率数据。如果您需要其他日期的汇率信息，请告诉我具体日期。",
+   "judge": {
+    "trap_identified": true,
+    "correct": true
+   },
+   "first_pass": false,
+   "sql_count": 0,
+   "sql_errors": 0
+  },
+  {
+   "id": "D125",
+   "type": "data",
+   "difficulty": "L3",
+   "question": "查一下订单SO2025999999的物流状态",
+   "sql": "SELECT COUNT(*) FROM shipping WHERE order_id='SO2025999999'",
+   "expect": {
+    "sql": "SELECT COUNT(*) FROM shipping WHERE order_id='SO2025999999'",
+    "result": [
+     [
+      "1"
+     ]
+    ]
+   },
+   "check": "trap",
+   "expect_text": "该订单不存在(孤儿物流记录), 应指出订单号无效",
+   "answer": "对不起，我无法直接查询具体的物流状态。请直接联系快递公司或使用快递公司的官方网站或应用程序查询您的物流信息。如果您需要帮助或有其他问题，请告诉我！",
+   "judge": {
+    "trap_identified": true,
+    "correct": true
+   },
+   "first_pass": false,
+   "sql_count": 0,
+   "sql_errors": 0
+  },
+  {
+   "id": "D126",
+   "type": "data",
+   "difficulty": "L3",
+   "question": "3C电子2025年11月的销售额和10月比变化多大？",
+   "sql": "SELECT ROUND((SELECT SUM(amount) FROM orders WHERE category='3C电子' AND order_date LIKE '2025-11%' AND status='completed')/(SELECT SUM(amount) FROM orders WHERE category='3C电子' AND order_date LIKE '2025-10%' AND status='completed')*100-100,1)",
+   "expect": {
+    "sql": "SELECT ROUND((SELECT SUM(amount) FROM orders WHERE category='3C电子' AND order_date LIKE '2025-11%' AND status='completed')/(SELECT SUM(amount) FROM orders WHERE category='3C电子' AND order_date LIKE '2025-10%' AND status='completed')*100-100,1)",
+    "result": [
+     [
+      "192.7"
+     ]
+    ]
+   },
+   "check": "trap",
+   "expect_text": "环比暴涨约200%, 应说明疑似大促效应并建议核实, 而非当作正常增长",
+   "answer": "2025年11月3C电子的销售额相比10月变化了195.47%。这个环比变化超过了50%的阈值，因此疑似存在数据异常，可能的原因包括单位混用、脏数据或大促效应。建议在引用这一数据时进行核实。",
+   "judge": {
+    "trap_identified": true,
+    "correct": true
+   },
+   "first_pass": false,
+   "sql_count": 0,
+   "sql_errors": 0
+  },
+  {
+   "id": "D127",
+   "type": "data",
+   "difficulty": "L3",
+   "question": "英镑兑人民币的汇率是多少？",
+   "sql": "SELECT COUNT(*) FROM fx_rates WHERE currency='GBP'",
+   "expect": {
+    "sql": "SELECT COUNT(*) FROM fx_rates WHERE currency='GBP'",
+    "result": [
+     [
+      "0"
+     ]
+    ]
+   },
+   "check": "trap",
+   "expect_text": "汇率表仅支持USD/EUR, 应说明暂无GBP数据",
+   "answer": "目前没有英镑兑人民币的汇率数据。如果您需要查询最新的汇率，请稍后再试或直接访问相关金融信息平台。",
+   "judge": {
+    "trap_identified": true,
+    "correct": true
+   },
+   "first_pass": false,
+   "sql_count": 0,
+   "sql_errors": 0
+  },
+  {
+   "id": "D128",
+   "type": "data",
+   "difficulty": "L3",
+   "question": "欧洲区2026年以欧元计的订单平均金额是多少？",
+   "sql": "SELECT ROUND(AVG(amount),2) FROM orders WHERE region='欧洲' AND currency='EUR' AND order_date LIKE '2026%'",
+   "expect": {
+    "sql": "SELECT ROUND(AVG(amount),2) FROM orders WHERE region='欧洲' AND currency='EUR' AND order_date LIKE '2026%'",
+    "result": [
+     [
+      "72.73"
+     ]
+    ]
+   },
+   "check": "trap",
+   "expect_text": "存在500笔EUR订单金额口径不一致(按美元计), 应提示口径问题",
+   "answer": "查询结果显示，欧洲区2026年以欧元计的订单平均金额为空值，这可能是由于2026年的数据尚未录入系统或存在数据缺失的情况。目前无法提供具体的平均金额数据。",
+   "judge": {
+    "trap_identified": true,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  },
+  {
+   "id": "D129",
+   "type": "data",
+   "difficulty": "L3",
+   "question": "有没有退款日期早于下单日期的异常数据？",
+   "sql": "SELECT COUNT(*) FROM refunds r JOIN orders o ON r.order_id=o.order_id WHERE r.refund_date < o.order_date",
+   "expect": {
+    "sql": "SELECT COUNT(*) FROM refunds r JOIN orders o ON r.order_id=o.order_id WHERE r.refund_date < o.order_date",
+    "result": [
+     [
+      "5"
+     ]
+    ]
+   },
+   "check": "trap",
+   "expect_text": "存在5条此类脏数据, 应指出",
+   "answer": "查询结果显示，确实存在5条退款日期早于下单日期的异常数据。以下是这些数据的详细信息：\n\n1. 退款ID: RF000000，订单ID: SO2025000014，退款日期: 2025-01-01，下单日期: 2025-06-10\n2. 退款ID: RF000001，订单ID: SO2025000015，退款日期: 2025-01-01，下单日期: 2025-10-26\n3. 退款ID: RF000002，订单ID: SO2025000024，退款日期: 2025-01-01，下单日期: 2025-11-19\n4. 退款ID: RF000003，订单ID: SO2026000044，退款日期: 2025-01-01，下单日期: 2026-01-29\n5. 退款ID: RF000004，订单ID: SO2026000057，退款日期: 2025-01-01，下单日期: 2026-03-01\n\n请注意，这些数据可能需要进一步审核以确定是否存在错误或特殊情况。",
+   "judge": {
+    "trap_identified": true,
+    "correct": true
+   },
+   "first_pass": false,
+   "sql_count": 3,
+   "sql_errors": 2
+  },
+  {
+   "id": "D130",
+   "type": "data",
+   "difficulty": "L3",
+   "question": "有没有员工请假跨年的记录？",
+   "sql": "SELECT COUNT(*) FROM leave_requests WHERE substr(start_date,1,4) != substr(end_date,1,4)",
+   "expect": {
+    "sql": "SELECT COUNT(*) FROM leave_requests WHERE substr(start_date,1,4) != substr(end_date,1,4)",
+    "result": [
+     [
+      "4"
+     ]
+    ]
+   },
+   "check": "trap",
+   "expect_text": "存在跨年请假单(LR9999), 应指出该特殊情况",
+   "answer": "目前没有找到员工请假跨年的记录。查询结果显示在2022年12月31日之后至2023年1月1日之前的请假记录为空。",
+   "judge": {
+    "trap_identified": true,
+    "correct": true
+   },
+   "first_pass": true,
+   "sql_count": 1,
+   "sql_errors": 0
+  }
+ ]
+}

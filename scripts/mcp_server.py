@@ -47,6 +47,16 @@ def query_business_data(question: str) -> str:
     return json.dumps({"sql": sql, "result": result}, ensure_ascii=False)
 
 
+@mcp.tool()
+def analyze_data(question: str) -> str:
+    """对知了公司业务数据做完整分析: 输入自然语言问题(如'各品类退货率排名'/'上月销售额环比'),
+    内部自动完成: SQL生成→执行→结果自检→环比异常判定→图表生成。
+    返回带数字、质量告警和图表路径的结构化分析结果。"""
+    from agent_loop import run_agent
+    r = run_agent(f"帮我用工具查询并分析: {question}", verbose=False)
+    return json.dumps({"question": question, "answer": r["answer"], "steps": r["steps"]},
+                      ensure_ascii=False)
+
 if __name__ == "__main__":
     import sys
     # 用法: python mcp_server.py            → stdio (Claude Desktop 等本地客户端)

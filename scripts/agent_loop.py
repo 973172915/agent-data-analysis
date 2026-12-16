@@ -85,6 +85,13 @@ def t_get_metrics():
     return t_get_metrics()
 
 
+def t_get_current_date():
+    """当前日期(相对时间换算用)"""
+    from datetime import datetime
+    now = datetime.now()
+    return {"date": now.strftime("%Y-%m-%d"), "weekday": now.strftime("%A"),
+            "month": now.strftime("%Y-%m"), "iso": now.isoformat(timespec="seconds")}
+
 def t_save_report(question: str, steps: list, conclusion: str, chart_path: str = ""):
     """分析报告存档"""
     from analysis_tools import save_report
@@ -143,6 +150,11 @@ TOOLS = {
             "metric_name": {"type": "string", "description": "指标名,如'女装平均客单价'"}},
             "required": ["sql_current", "sql_previous"]},
         "handler": t_compare_metric,
+    },
+    "get_current_date": {
+        "desc": "获取今天的日期。凡问题含相对时间(上个月/昨天/本周/最近30天)时必须先调用, 换算成绝对日期再写SQL",
+        "params": {"type": "object", "properties": {}},
+        "handler": t_get_current_date,
     },
     "get_metrics": {
         "desc": "获取业务指标口径字典(GMV/客单价/退货率等的标准定义和SQL模板)与可用分析维度。写数据SQL前, 若对指标口径不确定(尤其'客单价'与'平均订单金额'的区别), 必须先调用此工具",
@@ -223,7 +235,15 @@ if USE_MCP:
 # ============ Agent Loop ============
 # 注意: SYSTEM 必须精简——glm-4-flash 在长 system prompt + 多工具场景下会放弃工具调用
 # (实测: 长规则版对数据题直接 text 回答; 精简版稳定调工具)。细则已下沉到各工具 description。
-SYSTEM = """你是公司智能助手「知了」。数据问题必须用工具查(get_schema→run_sql), 禁止凭记忆回答数字。run_sql 返回的 quality.warnings 非空时必须向用户说明数据异常。两期对比用 compare_metric, 图表用 plot_chart, 指标口径查 get_metrics。知识/制度/流程问题用 search_kb, 查不到就说未找到。请假是写操作, 拟好后必须先请用户确认。知识类回答标注[来源: 文档名], 数据类给出数字和图表路径。"""
+SYSTEM = """你是公司智能助手「知了」。数据问题必须用 run_sql 查询业务库, 禁止凭记忆回答数字, 禁止说"无法提供数据"——你有数据库工具。
+业务库表结构(表名/列名必须严格使用以下名称):
+- orders(99637行): order_id,user_id,category,region,amount,currency,status,order_date,channel
+- refunds(8066行): refund_id,order_id,reason,refund_amount,refund_date
+- employees(200行): emp_id,name,dept,level,hire_date,annual_leave_left,phone
+- leave_requests(301行): request_id,emp_id,leave_type,start_date,end_date,status
+- shipping(5001行): tracking_no,order_id,carrier,status,last_update
+- fx_rates(730行): date,currency,rate
+run_sql 返回的 quality.warnings 非空时必须向用户说明数据异常。两期对比用 compare_metric, 图表用 plot_chart, 指标口径查 get_metrics。知识/制度/流程问题用 search_kb, 查不到就说未找到。请假是写操作, 拟好后必须先请用户确认。知识类回答标注[来源: 文档名], 数据类给出数字和图表路径。"""
 
 
 def run_agent(question: str, max_steps=MAX_STEPS, verbose=True):
