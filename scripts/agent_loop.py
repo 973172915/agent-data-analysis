@@ -41,22 +41,15 @@ def t_get_schema():
 
 
 def t_run_sql(sql: str):
-    """执行只读 SQL(护栏: 仅允许 SELECT)"""
-    s = sql.strip().rstrip(";")
-    forbidden = ["insert", "update", "delete", "drop", "alter", "create", "attach", "pragma"]
-    if any(k in s.lower() for k in forbidden):
-        return {"error": "安全拦截: 仅允许 SELECT 查询"}
-    if not s.lower().startswith("select"):
-        return {"error": "安全拦截: 仅允许 SELECT 查询"}
-    try:
-        conn = sqlite3.connect(DB)
-        cur = conn.execute(s)
-        cols = [d[0] for d in cur.description]
-        rows = cur.fetchall()
-        conn.close()
-        return {"columns": cols, "rows": [[str(x) for x in r] for r in rows[:50]], "row_count": len(rows)}
-    except Exception as e:
-        return {"error": f"SQL执行错误: {e}", "hint": "请检查表名/列名/语法后重试"}
+    """执行只读 SQL(护栏: 仅 SELECT + 行数上限 + 超时), 并自动做结果自检"""
+    from analysis_tools import run_sql_guarded, validate_result
+    result = run_sql_guarded(sql)
+    if "error" in result:
+        return result
+    # 自动自检: 把质量告警一并返回给模型
+    v = validate_result(result.get("columns"), result.get("rows") or [])
+    result["quality"] = v
+    return result
 
 
 def t_submit_leave(emp_name: str, leave_type: str, start_date: str, end_date: str, reason: str = ""):
@@ -85,6 +78,18 @@ def t_get_fx_rate(currency: str, date: str = ""):
     return {"currency": currency.upper(), "rate": row[0]}
 
 
+def t_compare_metric(sql_current: str, sql_previous: str, metric_name: str = "指标"):
+    """两期对比 + 代码级环比异常判定"""
+    from analysis_tools import compare_metric
+    return compare_metric(sql_current, sql_previous, metric_name)
+
+
+def t_plot_chart(chart_type: str, title: str, categories: list, values: list, y_label: str = ""):
+    """生成图表 PNG"""
+    from analysis_tools import plot_chart
+    return plot_chart(chart_type, title, categories, values, y_label)
+
+
 TOOLS = {
     "search_kb": {
         "desc": "在公司知识库中语义检索制度/产品/SOP/培训文档。适用于: 制度规定、流程、产品参数、FAQ等知识类问题",
@@ -100,11 +105,31 @@ TOOLS = {
         "handler": t_get_schema,
     },
     "run_sql": {
-        "desc": "在业务数据库上执行只读SQL查询(SELECT)。用于查订单/退货/员工/请假/物流/汇率等业务数据。仅支持SELECT",
+        "desc": "在业务数据库上执行只读SQL查询(SELECT)。用于查订单/退货/员工/请假/物流/汇率等业务数据。仅支持SELECT。返回结果自动附带质量自检(quality字段): 若warnings非空说明数据可能异常(缺失/单位混用/负值), 必须在回答中向用户说明, 不得直接引用可疑数字",
         "params": {"type": "object", "properties": {
             "sql": {"type": "string", "description": "完整的SQLite SELECT语句"}},
             "required": ["sql"]},
         "handler": t_run_sql,
+    },
+    "plot_chart": {
+        "desc": "生成图表PNG文件。在数据分析类问题中, 当结果适合可视化时(对比/排名/趋势)主动调用。chart_type: bar(柱状)/hbar(横向条形,类目名长时用)/line(趋势)/pie(占比)",
+        "params": {"type": "object", "properties": {
+            "chart_type": {"type": "string", "description": "bar/hbar/line/pie"},
+            "title": {"type": "string", "description": "图表标题"},
+            "categories": {"type": "array", "items": {"type": "string"}, "description": "类目轴数据"},
+            "values": {"type": "array", "items": {"type": "number"}, "description": "数值轴数据"},
+            "y_label": {"type": "string", "description": "数值轴标签"}},
+            "required": ["chart_type", "title", "categories", "values"]},
+        "handler": t_plot_chart,
+    },
+    "compare_metric": {
+        "desc": "两期指标对比(环比), 代码级自动判定异常: 环比变化超过±50%会返回warning。凡用户问'和上个月比/环比/变化'时必须用此工具而非手写两条SQL。两条SQL都须为单行单列聚合查询",
+        "params": {"type": "object", "properties": {
+            "sql_current": {"type": "string", "description": "本期聚合SQL(单行单列)"},
+            "sql_previous": {"type": "string", "description": "对照期聚合SQL(单行单列)"},
+            "metric_name": {"type": "string", "description": "指标名,如'女装平均客单价'"}},
+            "required": ["sql_current", "sql_previous"]},
+        "handler": t_compare_metric,
     },
     "submit_leave": {
         "desc": "为员工提交请假单。这是写操作,调用后需要用户确认才会真正提交",
@@ -140,12 +165,15 @@ SYSTEM = """你是公司智能助手「知了」。你可以使用以下工具�
 - 办事(请假/查快递/查汇率) → 对应工具
 
 规则:
-1. 先判断问题类型再选工具; 数据问题必须先 get_schema 再写 SQL
-2. run_sql 报错时,根据错误信息修正 SQL 重试(最多3次)
-3. 知识库查不到就明确说未找到,不编造; 数据异常(缺失/负数)要指出
-4. submit_leave 是写操作,拟好后必须请用户确认,不要自行提交
-5. 最终回答: 知识类标注[来源: 文档名]; 数据类给出数字和简要说明
-6. 工具调用失败2次后换思路,不要死磕同一个方法"""
+1. 数据问题必须先 get_schema 再写 SQL, 不要向用户索要表结构——你有 get_schema 工具
+2. run_sql 返回的 quality.warnings 非空时, 必须在回答中向用户说明数据异常, 不得直接引用可疑数字
+3. 数据分析/对比/排名类问题, 拿到结果后主动用 plot_chart 生成图表
+4. 凡涉及两期对比(环比/同比/变化), 必须用 compare_metric 工具(代码级异常判定), 不要手写两条SQL自己算; compare_metric 返回 warning 时必须向用户说明疑似数据异常, 不得当作正常波动引用
+5. run_sql 报错时,根据错误信息修正 SQL 重试(最多3次)
+5. 知识库查不到就明确说未找到,不编造; 数据异常(缺失/负数)要指出
+6. submit_leave 是写操作,拟好后必须请用户确认,不要自行提交
+7. 最终回答: 知识类标注[来源: 文档名]; 数据类给出数字和简要说明; 有图表时给出图表路径
+8. 工具调用失败2次后换思路,不要死磕同一个方法"""
 
 
 def run_agent(question: str, max_steps=MAX_STEPS, verbose=True):
