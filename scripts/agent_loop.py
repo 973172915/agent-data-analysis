@@ -205,13 +205,18 @@ if USE_MCP:
              "required": ["query"]})
         TOOLS["query_data_mcp"] = _bridge.as_function(
             "query_business_data",
-            "自然语言查询业务数据(经 MCP 协议), 内部自动生成SQL执行",
+            "【推荐的数据查询方式】输入自然语言数据问题(如'客服部有多少人'/'上月退货率'), 内部自动完成SQL生成与执行。比手写 run_sql 更稳, 优先使用",
             {"type": "object", "properties": {
-                "question": {"type": "string", "description": "数据问题"}},
+                "question": {"type": "string", "description": "中文数据问题"}},
              "required": ["question"]})
         TOOLS_SCHEMA = [{"type": "function", "function": {"name": n, "description": t["desc"], "parameters": t["params"]}}
                         for n, t in TOOLS.items()]
-        print(f"[MCP] 已桥接 {len(TOOLS)} 个工具(其中 MCP 远程: search_kb/query_data_mcp)")
+        # MCP 模式下移除本地 run_sql/get_schema, 强制数据查询走 MCP(避免双入口竞争)
+        TOOLS.pop("run_sql", None)
+        TOOLS.pop("get_schema", None)
+        TOOLS_SCHEMA = [{"type": "function", "function": {"name": n, "description": t["desc"], "parameters": t["params"]}}
+                        for n, t in TOOLS.items()]
+        print(f"[MCP] 已桥接 {len(TOOLS)} 个工具(本地 run_sql/get_schema 已由 MCP query_data_mcp 替代)")
     except Exception as e:
         print(f"[MCP] 桥接失败, 使用本地工具: {e}")
 
