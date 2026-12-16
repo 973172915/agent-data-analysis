@@ -38,10 +38,9 @@ def get_col():
 
 
 def get_llm():
-    global _llm
-    if _llm is None:
-        _llm = ZhipuAI(api_key=ZHIPU_API_KEY, base_url=ZHIPU_BASE_URL)
-    return _llm
+    """兼容入口: 返回统一 chat 封装(供 mcp_server 等旧调用方使用)"""
+    from llm import chat
+    return chat
 
 
 def retrieve(query: str, top_k=TOP_K):

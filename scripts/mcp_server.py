@@ -36,11 +36,9 @@ def query_business_data(question: str) -> str:
     输入自然语言问题, 内部自动生成SQL执行并返回结果。
     示例: '上个月退货率最高的品类' / '客服部有多少人'"""
     from agent_loop import t_get_schema, t_run_sql
-    from rag_basic import get_llm
+    from llm import chat
     schema = t_get_schema()
-    llm = get_llm()
-    r = llm.chat.completions.create(
-        model="glm-4-flash-250414",
+    r = chat(
         messages=[{"role": "system", "content": "根据表结构生成一条SQLite SELECT语句,只输出SQL本身。"},
                   {"role": "user", "content": f"表结构:\n{json.dumps(schema, ensure_ascii=False)}\n\n问题: {question}"}],
         temperature=0.1)
@@ -50,4 +48,11 @@ def query_business_data(question: str) -> str:
 
 
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    import sys
+    # 用法: python mcp_server.py            → stdio (Claude Desktop 等本地客户端)
+    #       python mcp_server.py --http     → streamable-http (Web/远程客户端, 端口 9000)
+    if "--http" in sys.argv:
+        # streamable-http: 浏览器/Web 应用可通过 http://127.0.0.1:9000/mcp 连接
+        mcp.run(transport="streamable-http", host="127.0.0.1", port=9000)
+    else:
+        mcp.run(transport="stdio")
