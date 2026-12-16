@@ -231,6 +231,48 @@ def compare_metric(sql_current: str, sql_previous: str, metric_name: str = "指�
     return out
 
 
+# ============ 指标字典 ============
+def get_metrics_dict() -> str:
+    """返回指标字典文本(注入 prompt 用), 统一业务口径"""
+    yaml_path = Path(__file__).resolve().parent / "metrics.yaml"
+    if not yaml_path.exists():
+        return ""
+    return yaml_path.read_text(encoding="utf-8")
+
+
+def t_get_metrics() -> dict:
+    """工具入口: 返回指标口径字典"""
+    d = get_metrics_dict()
+    if not d:
+        return {"error": "指标字典文件缺失"}
+    return {"metrics_dict": d}
+
+
+# ============ save_report: 分析报告存档 ============
+def save_report(question: str, steps: list, conclusion: str, chart_path: str = "") -> dict:
+    """把一次完整分析存档为 Markdown, 返回报告路径"""
+    reports_dir = BASE / "data" / "reports"
+    reports_dir.mkdir(exist_ok=True)
+    ts = datetime.now()
+    fname = f"report_{ts.strftime('%Y%m%d_%H%M%S')}.md"
+    fpath = reports_dir / fname
+
+    lines = [
+        f"# 分析报告: {question}",
+        f"> 生成时间: {ts.isoformat(timespec='seconds')}",
+        "",
+        "## 分析过程",
+    ]
+    for i, s in enumerate(steps, 1):
+        lines.append(f"{i}. {s}")
+    lines += ["", "## 结论", conclusion]
+    if chart_path:
+        lines += ["", f"## 图表", f"![chart]({chart_path})"]
+    lines += ["", "---", "*由知了 Agent 自动生成, 数字以 SQL 查询结果为准*"]
+    fpath.write_text("\n".join(lines), encoding="utf-8")
+    return {"report_path": str(fpath), "sections": 3}
+
+
 if __name__ == "__main__":
     # 自测
     print("--- run_sql_guarded ---")

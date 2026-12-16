@@ -78,6 +78,18 @@ def t_get_fx_rate(currency: str, date: str = ""):
     return {"currency": currency.upper(), "rate": row[0]}
 
 
+def t_get_metrics():
+    """指标口径字典"""
+    from analysis_tools import t_get_metrics
+    return t_get_metrics()
+
+
+def t_save_report(question: str, steps: list, conclusion: str, chart_path: str = ""):
+    """分析报告存档"""
+    from analysis_tools import save_report
+    return save_report(question, steps, conclusion, chart_path)
+
+
 def t_compare_metric(sql_current: str, sql_previous: str, metric_name: str = "指标"):
     """两期对比 + 代码级环比异常判定"""
     from analysis_tools import compare_metric
@@ -131,6 +143,21 @@ TOOLS = {
             "required": ["sql_current", "sql_previous"]},
         "handler": t_compare_metric,
     },
+    "get_metrics": {
+        "desc": "获取业务指标口径字典(GMV/客单价/退货率等的标准定义和SQL模板)与可用分析维度。写数据SQL前, 若对指标口径不确定(尤其'客单价'与'平均订单金额'的区别), 必须先调用此工具",
+        "params": {"type": "object", "properties": {}},
+        "handler": t_get_metrics,
+    },
+    "save_report": {
+        "desc": "将本次数据分析的完整过程存档为Markdown报告。当用户要求'导出报告/存档/总结这次分析'时调用",
+        "params": {"type": "object", "properties": {
+            "question": {"type": "string", "description": "分析的问题"},
+            "steps": {"type": "array", "items": {"type": "string"}, "description": "分析步骤列表"},
+            "conclusion": {"type": "string", "description": "结论(含关键数字)"},
+            "chart_path": {"type": "string", "description": "图表路径,可选"}},
+            "required": ["question", "steps", "conclusion"]},
+        "handler": t_save_report,
+    },
     "submit_leave": {
         "desc": "为员工提交请假单。这是写操作,调用后需要用户确认才会真正提交",
         "params": {"type": "object", "properties": {
@@ -166,6 +193,7 @@ SYSTEM = """你是公司智能助手「知了」。你可以使用以下工具�
 
 规则:
 1. 数据问题必须先 get_schema 再写 SQL, 不要向用户索要表结构——你有 get_schema 工具
+1.5. 对指标口径不确定时(客单价/退货率/GMV等), 先 get_metrics 查口径字典, 严格按标准口径写SQL; 数据库有已知数据质量问题(见字典 data_quality_notes), 涉及时主动说明
 2. run_sql 返回的 quality.warnings 非空时, 必须在回答中向用户说明数据异常, 不得直接引用可疑数字
 3. 数据分析/对比/排名类问题, 拿到结果后主动用 plot_chart 生成图表
 4. 凡涉及两期对比(环比/同比/变化), 必须用 compare_metric 工具(代码级异常判定), 不要手写两条SQL自己算; compare_metric 返回 warning 时必须向用户说明疑似数据异常, 不得当作正常波动引用

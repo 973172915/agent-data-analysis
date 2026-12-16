@@ -103,7 +103,12 @@ def cost_of(tin, tout):
 COMPLEX_HINTS = ["为什么", "区别", "对比", "流程是什么", "哪些", "怎么办", "如何", "标准", "规定"]
 
 def route_question(q: str) -> str:
-    """轻量路由: 含复杂信号词或多子问 → agentic; 否则单轮(省 2-3x token)"""
+    """轻量路由: 数据分析信号 → data; 复杂知识问题 → agentic; 否则 simple"""
+    DATA_HINTS = ["多少", "几个", "排名", "top", "TOP", "环比", "同比", "增长率", "趋势",
+                  "统计", "汇总", "平均", "总额", "销量", "退货率", "销售额", "GMV", "gmv",
+                  "图表", "报表", "报告", "客单价", "订单量"]
+    if any(h in q for h in DATA_HINTS):
+        return "data"
     if any(h in q for h in COMPLEX_HINTS) or len(q) > 40:
         return "agentic"
     return "simple"
@@ -155,11 +160,17 @@ def standalone_rewrite(session_id: str, question: str) -> str:
 
 
 def answer_dispatch(q: str, session_id: str = "default"):
-    """检索链路: standalone 重写 → 干净检索; 生成链路: 带历史(指代) + 拒答降级"""
+    """三路分发: 数据分析→run_agent(全工具); 知识→agentic_rag/simple
+    检索链路: standalone 重写 → 干净检索; 生成链路: 带历史(指代) + 拒答降级"""
     route = route_question(q)
     history = mem_history_block(session_id)
     # ① Standalone 重写: 历史中的"那/它/满10年呢" → 独立完整问题
     sq = standalone_rewrite(session_id, q)
+    # 数据分析链路(route_question 已判定 data) → 走全工具 Agent
+    if route == "data":
+        r = run_agent(sq, verbose=False)
+        return {"answer": r["answer"], "tokens": r.get("tokens", {"in": 0, "out": 0}),
+                "steps": r["steps"], "trace": r["trace"] + [{"node": "standalone_rewrite", "rewritten": sq}]}
     if route == "agentic":
         r = agentic_answer(sq, verbose=False)
         # ② 拒答降级: 库里真没有时, 用宽泛背景 + 历史再答一次(外推+标注不确定)

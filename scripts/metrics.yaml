@@ -1,0 +1,54 @@
+# 知了业务指标字典 v1.0
+# 作用: 统一业务口径, 模型生成 SQL 前必须参照, 防止"同一指标两种算法"
+# 结构: 指标名 → {definition, sql_template, notes}
+
+metrics:
+  销售额/GMV:
+    definition: 已完成及已发货订单的金额总和
+    sql_template: "SELECT ROUND(SUM(amount),2) FROM orders WHERE status IN ('completed','shipped') {where}"
+    notes: 不含 pending/refunded；金额单位为元
+
+  订单量:
+    definition: 订单表记录数（含所有状态）
+    sql_template: "SELECT COUNT(*) FROM orders {where}"
+    notes: 如需有效订单量请加 status 过滤
+
+  客单价:
+    definition: 销售额 / 去重用户数
+    sql_template: "SELECT ROUND(SUM(amount)*1.0/COUNT(DISTINCT user_id),2) FROM orders WHERE status IN ('completed','shipped') {where}"
+    notes: 注意与"平均订单金额(AVG(amount))"区分——用户问"客单价"用本口径，问"平均订单金额"用 AVG(amount)
+
+  退货率:
+    definition: 退货订单数 / 总订单数
+    sql_template: "SELECT ROUND(100.0*SUM(CASE WHEN status='refunded' THEN 1 ELSE 0 END)/COUNT(*),2) FROM orders {where}"
+    notes: 单位为百分比；分母含全部状态订单
+
+  平均退款金额:
+    definition: 退款表金额均值
+    sql_template: "SELECT ROUND(AVG(refund_amount),2) FROM refunds {where}"
+    notes: 金额单位为元
+
+  年假余额:
+    definition: 员工表 annual_leave_left 字段
+    sql_template: "SELECT {agg} FROM employees {where}"
+    notes: 单位为天，可为小数(0.5天粒度)；正常范围 0-15，负值为数据错误
+
+  汇率:
+    definition: 兑人民币汇率
+    sql_template: "SELECT rate FROM fx_rates WHERE currency='{currency}' {where} ORDER BY date DESC LIMIT 1"
+    notes: 仅支持 USD/EUR；日期格式 YYYY-MM-DD
+
+dimensions:
+  品类: orders.category (女装/3C电子/家居园艺/美妆个护/鞋靴/其他)
+  区域: orders.region (北美/欧洲/东南亚/中东/拉美)
+  渠道: orders.channel (独立站/Amazon/TikTok Shop/Shopee)
+  时间粒度: order_date (YYYY-MM-DD, 可 substr 取月/季度)
+  部门: employees.dept (客服部/运营部/市场部/产品部/技术部/财务部/人力资源部/行政部)
+  职级: employees.level (L1-L5)
+
+data_quality_notes:
+  - "2026-02 拉美区数据疑似缺失(约为正常量1/10)"
+  - "2026-06 女装类目部分订单金额疑似单位混用(放大100倍)"
+  - "员工 E1001 年假余额为负(-1.5), 属数据错误"
+  - "存在 5 条退款日期早于下单日期的脏数据"
+  - "2025-11 3C电子有大促峰值, 环比暴涨属正常业务现象"
