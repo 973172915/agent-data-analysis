@@ -267,6 +267,49 @@ def index():
     from fastapi.responses import HTMLResponse
     return HTMLResponse(Path(__file__).parent.joinpath("web.html").read_text(encoding="utf-8"))
 
+@app.get("/api/documents")
+def list_documents():
+    """知识库文档清单(侧边栏用): 按分类分组, 含块数统计"""
+    import chromadb
+    c = chromadb.PersistentClient(path=str(Path(__file__).parent.parent / "data" / "chroma"))
+    col = c.get_collection("zhiliao_kb")
+    # 从元数据聚合: source → category, chunks
+    docs = {}
+    got = col.get(include=["metadatas"])
+    for m in got["metadatas"]:
+        src = m["source"]
+        if src not in docs:
+            docs[src] = {"source": src, "category": m["category"], "chunks": 0}
+        docs[src]["chunks"] += 1
+    by_cat = {}
+    for d in docs.values():
+        by_cat.setdefault(d["category"], []).append(d)
+    for cat in by_cat:
+        by_cat[cat].sort(key=lambda x: x["source"])
+    return {"categories": by_cat, "total_docs": len(docs), "total_chunks": col.count()}
+
+@app.get("/api/document/{name}")
+def get_document(name: str):
+    """查看单篇文档原文(从语料目录读 Markdown)"""
+    from fastapi.responses import HTMLResponse
+    corpus = Path(__file__).parent.parent / "corpus"
+    for f in corpus.rglob("*.md"):
+        if f.stem == name:
+            content = f.read_text(encoding="utf-8")
+            # 极简 Markdown → HTML(标题/粗体/表格/列表)
+            import re
+            html = content
+            html = re.sub(r"^### (.+)$", r"<h3>\1</h3>", html, flags=re.M)
+            html = re.sub(r"^## (.+)$", r"<h2>\1</h2>", html, flags=re.M)
+            html = re.sub(r"^# (.+)$", r"<h1>\1</h1>", html, flags=re.M)
+            html = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html)
+            html = re.sub(r"^- (.+)$", r"<li>\1</li>", html, flags=re.M)
+            html = re.sub(r"\n\n", "<br><br>", html)
+            return HTMLResponse(f"<html><head><meta charset='utf-8'><title>{name}</title>"
+                                f"<style>body{{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;max-width:800px;margin:40px auto;padding:0 20px;line-height:1.8;color:#1e293b}}h1{{color:#4f46e5}}h2{{border-bottom:1px solid #e2e8f0;padding-bottom:6px}}table{{border-collapse:collapse}}td,th{{border:1px solid #e2e8f0;padding:6px 10px}}li{{margin:4px 0}}</style>"
+                                f"</head><body><h1 style='font-size:22px'>{name}</h1>{html}</body></html>")
+    return JSONResponse({"error": "文档不存在"}, status_code=404)
+
 @app.get("/stats")
 def stats():
     rows = _conn.execute("SELECT * FROM daily_cost ORDER BY day DESC LIMIT 7").fetchall()
