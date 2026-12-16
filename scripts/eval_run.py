@@ -12,7 +12,8 @@ import time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from rag_basic import retrieve, get_llm
+from rag_basic import retrieve
+from llm import chat as llm_chat
 
 EVAL = Path(__file__).parent.parent / "eval" / "questions.jsonl"
 OUTDIR = Path(__file__).parent.parent / "eval"
@@ -38,8 +39,7 @@ def llm_judge(question: str, expect: str, answer: str) -> dict:
     votes = []
     try:
         for _ in range(3):  # 三票采样: 单次 LLM 评判噪声大
-            r = get_llm().chat.completions.create(
-                model="glm-4-flash-250414",
+            r = llm_chat(
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.1,
             )
@@ -71,8 +71,7 @@ def run(out_name="baseline", limit=None):
         # 2) 生成答案
         context = "\n\n".join(f"[片段{i+1}] {h['text']}" for i, h in enumerate(hits))
         try:
-            resp = get_llm().chat.completions.create(
-                model="glm-4-flash-250414",
+            resp = llm_chat(
                 messages=[
                     {"role": "system", "content": "你是公司知识库助手。只依据参考资料回答,末尾标注[来源: 文档名];资料不足就明确说未找到,不编造。"},
                     {"role": "user", "content": f"参考资料:\n{context}\n\n问题: {q['question']}"},

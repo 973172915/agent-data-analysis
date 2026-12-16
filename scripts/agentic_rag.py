@@ -17,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from typing import TypedDict, Annotated
 from langgraph.graph import StateGraph, END
-from rag_basic import retrieve, get_llm, get_st
+from rag_basic import retrieve, get_st
+from llm import chat as llm_chat
 from zhipuai import ZhipuAI
 
 MAX_REWRITE = 2  # 改写重查上限(熔断)
@@ -35,7 +36,6 @@ class KBState(TypedDict):
     trace: list            # 执行轨迹
 
 
-llm = get_llm()
 
 
 # ---------- 节点 1: 检索 ----------
@@ -62,8 +62,7 @@ JUDGE_PROMPT = """你是检索质量评审员。判断【检索结果】能否�
 def node_judge(state: KBState) -> dict:
     docs = "\n".join(f"[{i+1}] {h['meta']['source']}·{h['meta']['section']}: {h['text'][:150]}"
                      for i, h in enumerate(state["hits"]))
-    r = llm.chat.completions.create(
-        model="glm-4-flash-250414",
+    r = llm_chat(
         messages=[{"role": "user", "content": JUDGE_PROMPT.format(q=state["question"], docs=docs)}],
         temperature=0.1)
     txt = r.choices[0].message.content
@@ -87,8 +86,7 @@ REWRITE_PROMPT = """原问题: {q}
 
 
 def node_rewrite(state: KBState) -> dict:
-    r = llm.chat.completions.create(
-        model="glm-4-flash-250414",
+    r = llm_chat(
         messages=[{"role": "user", "content": REWRITE_PROMPT.format(
             q=state["question"], used=state["queries"],
             reason=state["judge"].get("missing", state["judge"].get("reason", "")))}],
@@ -116,8 +114,7 @@ def node_generate(state: KBState) -> dict:
     context = "\n\n".join(
         f"[片段{i+1}] 来源:{h['meta']['source']} 章节:{h['meta']['section']}\n{h['text']}"
         for i, h in enumerate(state["hits"]))
-    r = llm.chat.completions.create(
-        model="glm-4-flash-250414",
+    r = llm_chat(
         messages=[
             {"role": "system", "content": "你是公司知识库助手「知了」。严格依据参考资料回答,不编造。"},
             {"role": "user", "content": GEN_PROMPT.format(context=context, question=state["question"])},

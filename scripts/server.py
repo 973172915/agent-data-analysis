@@ -25,7 +25,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from agent_loop import run_agent
 from agentic_rag import agentic_answer
-from rag_basic import retrieve, get_llm
+from rag_basic import retrieve
+from llm import chat as llm_chat
 from config import ZHIPU_API_KEY, ZHIPU_BASE_URL
 
 app = FastAPI(title="知了 Agent API", version="1.0")
@@ -117,8 +118,7 @@ def answer_simple(q: str):
     """单轮 RAG(基线链路, 1/3 成本)"""
     hits = retrieve(q, 5)
     context = "\n\n".join(f"[片段{i+1}] {h['text']}" for i, h in enumerate(hits))
-    r = get_llm().chat.completions.create(
-        model="glm-4-flash-250414",
+    r = llm_chat(
         messages=[{"role": "system", "content": "你是公司知识库助手。只依据参考资料回答,末尾标注[来源: 文档名];资料不足明确说未找到。"},
                   {"role": "user", "content": f"参考资料:\n{context}\n\n问题: {q}"}],
         temperature=0.3)
@@ -149,8 +149,7 @@ def standalone_rewrite(session_id: str, question: str) -> str:
         return question
     history = "\n".join(f"{'用户' if h['role']=='user' else '助手'}: {h['content'][:200]}" for h in hist)
     try:
-        r = get_llm().chat.completions.create(
-            model="glm-4-flash-250414",
+        r = llm_chat(
             messages=[{"role": "user", "content": REWRITE_Q_PROMPT.format(history=history, question=question)}],
             temperature=0.1)
         rq = r.choices[0].message.content.strip().strip('"').split("\n")[0][:80]
@@ -168,7 +167,10 @@ def answer_dispatch(q: str, session_id: str = "default"):
     sq = standalone_rewrite(session_id, q)
     # 数据分析链路(route_question 已判定 data) → 走全工具 Agent
     if route == "data":
-        r = run_agent(sq, verbose=False)
+        # glm-4-flash 对纯疑问句式(如"各品类销售额是多少")会当闲聊拒绝调工具,
+        # 包装成动作指令后稳定触发(实测 A/B: 裸问题 0/5 触发, 包装后稳定触发)
+        action_q = f"帮我用工具查询: {sq}"
+        r = run_agent(action_q, verbose=False)
         return {"answer": r["answer"], "tokens": r.get("tokens", {"in": 0, "out": 0}),
                 "steps": r["steps"], "trace": r["trace"] + [{"node": "standalone_rewrite", "rewritten": sq}]}
     if route == "agentic":
@@ -202,7 +204,11 @@ def sse_gen(question: str, session_id: str):
     else:
         r = answer_dispatch(question, session_id)
         for t in r["trace"]:
-            yield f"data: {json.dumps({'type':'trace','node':t['node']}, ensure_ascii=False)}\n\n"
+            if not isinstance(t, dict):
+                continue
+            # agent_loop 的 trace 用 tool 字段, agentic_rag 用 node 字段, 兼容两者
+            label = t.get("node") or (f"tool:{t.get('tool')}" if t.get("tool") else "step")
+            yield f"data: {json.dumps({'type':'trace','node':label}, ensure_ascii=False)}\n\n"
         for chunk in _split_stream(r["answer"]):
             yield f"data: {json.dumps({'type':'delta','content':chunk}, ensure_ascii=False)}\n\n"
             time.sleep(0.03)

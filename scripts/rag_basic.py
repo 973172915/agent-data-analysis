@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import chromadb
 from sentence_transformers import SentenceTransformer
-from zhipuai import ZhipuAI
+from llm import chat as llm_chat
 from config import ZHIPU_API_KEY, ZHIPU_BASE_URL
 
 EMBED_MODEL_NAME = "BAAI/bge-small-zh-v1.5"
@@ -75,8 +75,7 @@ def answer(question: str, top_k=TOP_K):
     context = "\n\n".join(
         f"[片段{i+1}] 来源:{h['meta']['source']} 章节:{h['meta']['section']}\n{h['text']}"
         for i, h in enumerate(hits))
-    resp = get_llm().chat.completions.create(
-        model="glm-4-flash-250414",
+    resp = llm_chat(
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": GEN_PROMPT.format(context=context, question=question)},

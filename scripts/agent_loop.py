@@ -11,7 +11,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from rag_basic import retrieve, get_llm, get_st
+from rag_basic import retrieve, get_st
+from llm import chat as llm_chat
 from zhipuai import ZhipuAI
 
 DB = Path(__file__).parent.parent / "data" / "biz.db"
@@ -186,34 +187,19 @@ TOOLS_SCHEMA = [{"type": "function", "function": {"name": n, "description": t["d
                 for n, t in TOOLS.items()]
 
 # ============ Agent Loop ============
-SYSTEM = """你是公司智能助手「知了」。你可以使用以下工具帮助员工:
-- 知识类问题(制度/流程/产品/FAQ) → search_kb
-- 业务数据(订单/退货/员工/物流/汇率) → get_schema 了解表结构后 run_sql
-- 办事(请假/查快递/查汇率) → 对应工具
-
-规则:
-1. 数据问题必须先 get_schema 再写 SQL, 不要向用户索要表结构——你有 get_schema 工具
-1.5. 对指标口径不确定时(客单价/退货率/GMV等), 先 get_metrics 查口径字典, 严格按标准口径写SQL; 数据库有已知数据质量问题(见字典 data_quality_notes), 涉及时主动说明
-2. run_sql 返回的 quality.warnings 非空时, 必须在回答中向用户说明数据异常, 不得直接引用可疑数字
-3. 数据分析/对比/排名类问题, 拿到结果后主动用 plot_chart 生成图表
-4. 凡涉及两期对比(环比/同比/变化), 必须用 compare_metric 工具(代码级异常判定), 不要手写两条SQL自己算; compare_metric 返回 warning 时必须向用户说明疑似数据异常, 不得当作正常波动引用
-5. run_sql 报错时,根据错误信息修正 SQL 重试(最多3次)
-5. 知识库查不到就明确说未找到,不编造; 数据异常(缺失/负数)要指出
-6. submit_leave 是写操作,拟好后必须请用户确认,不要自行提交
-7. 最终回答: 知识类标注[来源: 文档名]; 数据类给出数字和简要说明; 有图表时给出图表路径
-8. 工具调用失败2次后换思路,不要死磕同一个方法"""
+# 注意: SYSTEM 必须精简——glm-4-flash 在长 system prompt + 多工具场景下会放弃工具调用
+# (实测: 长规则版对数据题直接 text 回答; 精简版稳定调工具)。细则已下沉到各工具 description。
+SYSTEM = """你是公司智能助手「知了」。数据问题必须用工具查(get_schema→run_sql), 禁止凭记忆回答数字。run_sql 返回的 quality.warnings 非空时必须向用户说明数据异常。两期对比用 compare_metric, 图表用 plot_chart, 指标口径查 get_metrics。知识/制度/流程问题用 search_kb, 查不到就说未找到。请假是写操作, 拟好后必须先请用户确认。知识类回答标注[来源: 文档名], 数据类给出数字和图表路径。"""
 
 
 def run_agent(question: str, max_steps=MAX_STEPS, verbose=True):
-    llm = get_llm()
     messages = [
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": question},
     ]
     trace = []
     for step in range(1, max_steps + 1):
-        resp = llm.chat.completions.create(
-            model="glm-4-flash-250414", messages=messages,
+        resp = llm_chat( messages=messages,
             tools=TOOLS_SCHEMA, temperature=0.3,
         )
         msg = resp.choices[0].message
