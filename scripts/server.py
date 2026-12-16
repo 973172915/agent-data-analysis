@@ -31,6 +31,10 @@ from config import ZHIPU_API_KEY, ZHIPU_BASE_URL
 
 app = FastAPI(title="知了 Agent API", version="1.0")
 
+# 图表静态服务: data/charts/ 下的 PNG 可通过 /charts/xxx.png 访问
+from fastapi.staticfiles import StaticFiles
+app.mount("/charts", StaticFiles(directory=str(Path(__file__).parent.parent / "data" / "charts")), name="charts")
+
 # ---------- trace 与成本存储 (SQLite) ----------
 TRACE_DB = Path(__file__).parent.parent / "data" / "trace.db"
 _conn = sqlite3.connect(TRACE_DB, check_same_thread=False)
@@ -209,6 +213,12 @@ def sse_gen(question: str, session_id: str):
             # agent_loop 的 trace 用 tool 字段, agentic_rag 用 node 字段, 兼容两者
             label = t.get("node") or (f"tool:{t.get('tool')}" if t.get("tool") else "step")
             yield f"data: {json.dumps({'type':'trace','node':label}, ensure_ascii=False)}\n\n"
+            # plot_chart 成功后立即推送图表 URL, 前端可内嵌显示
+            if t.get("tool") == "plot_chart" and isinstance(t.get("result"), dict):
+                cp = t["result"].get("chart_path", "")
+                if cp:
+                    fname = Path(cp).name
+                    yield f"data: {json.dumps({'type':'chart','url':f'/charts/{fname}'}, ensure_ascii=False)}\n\n"
         for chunk in _split_stream(r["answer"]):
             yield f"data: {json.dumps({'type':'delta','content':chunk}, ensure_ascii=False)}\n\n"
             time.sleep(0.03)

@@ -52,7 +52,20 @@ async function send(){
       const d = JSON.parse(e.data);
       if (d.type === 'route') tr.textContent = '路由: ' + d.route;
       else if (d.type === 'trace') tr.textContent += ' → ' + d.node;
-      else if (d.type === 'delta') { answer += d.content; bot.textContent = answer; chat.scrollTop = chat.scrollHeight; }
+      else if (d.type === 'chart') {
+        const img = document.createElement('img');
+        img.src = d.url; img.style.maxWidth = '100%'; img.style.borderRadius = '8px'; img.style.marginTop = '8px';
+        bot.appendChild(document.createElement('br')); bot.appendChild(img);
+        chat.scrollTop = chat.scrollHeight;
+      }
+      else if (d.type === 'delta') {
+        answer += d.content;
+        // 文本写入独立 span, 避免覆盖已插入的图表 <img>
+        let span = bot.querySelector('.txt');
+        if (!span) { span = document.createElement('span'); span.className = 'txt'; bot.insertBefore(span, bot.firstChild); }
+        span.textContent = answer;
+        chat.scrollTop = chat.scrollHeight;
+      }
       else if (d.type === 'done') { tr.textContent += ' | ' + d.steps + '步 · ' + (d.latency_ms/1000).toFixed(1) + 's'; es.close(); btn.disabled = false; }
     };
     es.onerror = () => { if(btn.disabled){ tr.textContent += ' | 连接结束'; btn.disabled = false; } es.close(); };
