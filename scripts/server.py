@@ -290,24 +290,36 @@ def list_documents():
 
 @app.get("/api/document/{name}")
 def get_document(name: str):
-    """查看单篇文档原文(从语料目录读 Markdown)"""
+    """查看单篇文档原文(GitHub 风格 Markdown 渲染: 表格/代码块/列表完整支持)"""
     from fastapi.responses import HTMLResponse
     corpus = Path(__file__).parent.parent / "corpus"
     for f in corpus.rglob("*.md"):
         if f.stem == name:
             content = f.read_text(encoding="utf-8")
-            # 极简 Markdown → HTML(标题/粗体/表格/列表)
-            import re
-            html = content
-            html = re.sub(r"^### (.+)$", r"<h3>\1</h3>", html, flags=re.M)
-            html = re.sub(r"^## (.+)$", r"<h2>\1</h2>", html, flags=re.M)
-            html = re.sub(r"^# (.+)$", r"<h1>\1</h1>", html, flags=re.M)
-            html = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html)
-            html = re.sub(r"^- (.+)$", r"<li>\1</li>", html, flags=re.M)
-            html = re.sub(r"\n\n", "<br><br>", html)
-            return HTMLResponse(f"<html><head><meta charset='utf-8'><title>{name}</title>"
-                                f"<style>body{{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;max-width:800px;margin:40px auto;padding:0 20px;line-height:1.8;color:#1e293b}}h1{{color:#4f46e5}}h2{{border-bottom:1px solid #e2e8f0;padding-bottom:6px}}table{{border-collapse:collapse}}td,th{{border:1px solid #e2e8f0;padding:6px 10px}}li{{margin:4px 0}}</style>"
-                                f"</head><body><h1 style='font-size:22px'>{name}</h1>{html}</body></html>")
+            import json as _json
+            # 交给前端 marked.js 渲染(iframe 内加载 CDN), 原文经 JSON 传递避免转义问题
+            payload = _json.dumps({"name": name, "content": content}, ensure_ascii=False)
+            return HTMLResponse(
+                "<!DOCTYPE html><html><head><meta charset='utf-8'><title>" + name + "</title>"
+                "<script src='https://cdn.jsdelivr.net/npm/marked/marked.min.js'></script>"
+                "<style>"
+                "body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;max-width:860px;margin:0 auto;padding:32px 28px;line-height:1.85;color:#1e293b;font-size:14.5px}"
+                "h1{color:#4f46e5;font-size:22px;border-bottom:2px solid #eef2ff;padding-bottom:10px}"
+                "h2{font-size:18px;border-bottom:1px solid #e2e8f0;padding-bottom:8px;margin-top:32px}"
+                "h3{font-size:15.5px;margin-top:24px}"
+                "table{border-collapse:collapse;width:100%;margin:14px 0;font-size:13.5px;box-shadow:0 1px 3px rgba(0,0,0,.06)}"
+                "th{background:#4f46e5;color:#fff;font-weight:600;padding:9px 14px;text-align:left;border:1px solid #4338ca}"
+                "td{padding:8px 14px;border:1px solid #e2e8f0}"
+                "tr:nth-child(even) td{background:#f8fafc}"
+                "tr:hover td{background:#eef2ff}"
+                "blockquote{border-left:4px solid #4f46e5;background:#eef2ff;margin:12px 0;padding:10px 16px;color:#4338ca;border-radius:0 8px 8px 0}"
+                "code{background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px;color:#be185d}"
+                "li{margin:5px 0}"
+                "hr{border:none;border-top:1px solid #e2e8f0;margin:24px 0}"
+                "</style></head><body><div id='content'>渲染中…</div>"
+                "<script>const doc=" + payload + ";"
+                "document.getElementById('content').innerHTML=marked.parse(doc.content);</script>"
+                "</body></html>")
     return JSONResponse({"error": "文档不存在"}, status_code=404)
 
 @app.get("/stats")
