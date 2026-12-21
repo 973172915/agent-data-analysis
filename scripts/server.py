@@ -14,6 +14,7 @@ import json
 import time
 import uuid
 import sqlite3
+import logging
 from pathlib import Path
 from datetime import datetime
 from fastapi import FastAPI
@@ -251,12 +252,22 @@ class ChatReq(BaseModel):
 def chat(req: ChatReq):
     sid = req.session_id or str(uuid.uuid4())[:8]
     t0 = time.time()
-    r = answer_dispatch(req.message, sid)
+    try:
+        r = answer_dispatch(req.message, sid)
+    except Exception:
+        # 让错误可见: 记录完整堆栈(不吞), 并给客户端显式失败信号(非伪装成功)
+        logging.exception(f"[{sid}] chat 处理失败, question={req.message!r}")
+        return JSONResponse(
+            status_code=500,
+            content={"session_id": sid, "success": False,
+                     "error": "处理失败, 请查看服务端日志",
+                     "detail": "内部错误(见服务端 traceback)"},
+        )
     latency = int((time.time() - t0) * 1000)
     mem_save(sid, req.message, r["answer"])   # 写入短期记忆
     log_trace(sid, route_question(req.message), req.message, r["steps"],
               r["tokens"]["in"], r["tokens"]["out"], latency, r["answer"], r["trace"])
-    return {"session_id": sid, "answer": r["answer"], "steps": r["steps"],
+    return {"session_id": sid, "success": True, "answer": r["answer"], "steps": r["steps"],
             "tokens": r["tokens"], "cost_yuan": cost_of(r["tokens"]["in"], r["tokens"]["out"])}
 
 @app.get("/memory/{session_id}")
