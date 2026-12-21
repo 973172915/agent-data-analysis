@@ -29,7 +29,7 @@ def get_model(role: str = "flagship") -> str:
 
 # 路径
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CORPUS_DIR = os.path.join(BASE, "zhiliao", "corpus")
-DATA_DIR = os.path.join(BASE, "zhiliao", "data")
-EVAL_DIR = os.path.join(BASE, "zhiliao", "eval")
+CORPUS_DIR = os.path.join(BASE, "corpus")
+DATA_DIR = os.path.join(BASE, "data")
+EVAL_DIR = os.path.join(BASE, "eval")
 DB_PATH = os.path.join(DATA_DIR, "biz.db")
