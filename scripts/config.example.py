@@ -10,7 +10,7 @@ import os
 
 # 智谱开放平台 (免费注册: https://open.bigmodel.cn)
 # 获取: 登录后右上角头像 → API Keys → 复制
-ZHIPU_API_KEY = os.environ.get("ZHIPU_API_KEY", "在此填入你的智谱APIKey")
+ZHIPU_API_KEY = os.environ.get("ZHIPU_API_KEY", "")  # 在此填入你的智谱 APIKey(仅 ASCII 字符)
 ZHIPU_BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
 
 # 模型配置(分级路由 + 降级链)
