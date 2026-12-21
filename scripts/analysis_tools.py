@@ -17,7 +17,7 @@ from datetime import datetime
 BASE = Path(__file__).resolve().parent.parent
 DB = BASE / "data" / "biz.db"
 CHARTS = BASE / "data" / "charts"
-CHARTS.mkdir(exist_ok=True)
+CHARTS.mkdir(parents=True, exist_ok=True)
 
 MAX_ROWS = 1000        # 单次查询返回上限
 SQL_TIMEOUT_S = 5      # 查询超时
@@ -263,7 +263,7 @@ def t_get_metrics() -> dict:
 def save_report(question: str, steps: list, conclusion: str, chart_path: str = "") -> dict:
     """把一次完整分析存档为 Markdown, 返回报告路径"""
     reports_dir = BASE / "data" / "reports"
-    reports_dir.mkdir(exist_ok=True)
+    reports_dir.mkdir(parents=True, exist_ok=True)
     ts = datetime.now()
     fname = f"report_{ts.strftime('%Y%m%d_%H%M%S')}.md"
     fpath = reports_dir / fname

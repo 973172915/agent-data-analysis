@@ -33,8 +33,12 @@ from config import ZHIPU_API_KEY, ZHIPU_BASE_URL
 app = FastAPI(title="知了 Agent API", version="1.0")
 
 # 图表静态服务: data/charts/ 下的 PNG 可通过 /charts/xxx.png 访问
+# 注意: fresh clone 后 data/charts 不存在, 而 StaticFiles 在构造时就会 raise,
+#       必须 mount 前显式创建(parents=True), 否则 import server 直接失败
 from fastapi.staticfiles import StaticFiles
-app.mount("/charts", StaticFiles(directory=str(Path(__file__).parent.parent / "data" / "charts")), name="charts")
+_charts_dir = Path(__file__).parent.parent / "data" / "charts"
+_charts_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/charts", StaticFiles(directory=str(_charts_dir)), name="charts")
 
 # ---------- trace 与成本存储 (SQLite) ----------
 TRACE_DB = Path(__file__).parent.parent / "data" / "trace.db"

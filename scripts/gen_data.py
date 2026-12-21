@@ -14,7 +14,7 @@ from faker import Faker
 random.seed(42)
 fake = Faker("zh_CN")
 DB = Path(__file__).resolve().parent.parent / "data" / "biz.db"
-DB.parent.mkdir(exist_ok=True)
+DB.parent.mkdir(parents=True, exist_ok=True)
 
 conn = sqlite3.connect(DB)
 cur = conn.cursor()
