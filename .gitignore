@@ -9,6 +9,10 @@ data/chroma/
 data/trace.db
 data/memory.db
 
+# 运行时生成物(图表/分析报告, 可由 Agent 重新生成; fresh clone 后为空属正常)
+data/charts/
+data/reports/
+
 # Python
 __pycache__/
 *.pyc

@@ -1,0 +1,32 @@
+# 知了 · 企业智能知识库 Agent — 依赖清单
+# 版本为开发环境实测可用版本(2026-12)
+#
+# ⚠️ 已知依赖冲突(安装必读):
+#   zhipuai 声明需要 pyjwt<2.9.0, 而 mcp>=2.3.0 需要 pyjwt>=2.10.1, 二者元数据互斥。
+#   实测 pyjwt==2.15.1 下 zhipuai 与 mcp 功能均正常(zhipuai 并未实际用到冲突 API)。
+#   因此请分两步安装, 绕过 pip 的联合解析(否则会报 ResolutionImpossible):
+#     1) pip install -r requirements.txt --exclude mcp   # 或先注释掉 mcp 那行
+#     2) pip install mcp==2.3.0
+#    推荐直接用仓库提供的安装脚本(见 README)。
+
+# --- LLM / Embedding ---
+zhipuai==2.1.5.20250825          # 智谱 GLM API(主力模型 + embedding)
+sentence-transformers==6.3.0     # 本地 Embedding(bge-small-zh-v1.5)
+
+# --- 向量库 / 编排 ---
+chromadb==1.5.9                  # 向量数据库
+langgraph==1.3.3                 # Agentic RAG 状态图编排
+langchain-core==1.9.5            # langgraph 依赖
+
+# --- 服务层 ---
+fastapi==0.168.1                 # HTTP API + SSE
+uvicorn==0.57.0                  # ASGI 服务器
+pydantic==2.14.4                 # 数据校验(fastapi 依赖)
+requests==2.34.2                 # MCP 客户端 HTTP
+
+# --- MCP (与 zhipuai 有 pyjwt 声明冲突, 见顶部说明) ---
+mcp==2.3.0                       # MCP Server/Client SDK
+
+# --- 数据造数 / 图表 ---
+faker==40.69.0                   # 业务数据库造数
+matplotlib==3.11.2               # 数据分析图表生成

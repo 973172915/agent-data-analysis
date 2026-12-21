@@ -1,9 +1,11 @@
 # 知了 · 企业智能知识库 Agent
 
-> 一个覆盖 **知识问答 / 数据查询 / 事务办理** 三场景的企业级 Agent，从零实现 Agent Loop、Agentic RAG、评测体系与生产级 Harness。
+> 一个覆盖 **知识问答 / 数据分析 / 事务办理** 三场景的企业级 Agent，从零实现 Agent Loop、Agentic RAG、评测体系与生产级 Harness，并通过 MCP 标准协议对外提供工具。
 > **零 API 成本**：GLM 免费档 + 本地 Embedding（bge-small-zh）+ SQLite。
 
 ## 核心成果（评测数据说话）
+
+### 知识问答（100 题评估集）
 
 | 指标 | M2 基线（单轮 RAG） | M3 Agentic（自查+改写重查） | 变化 |
 |---|---|---|---|
@@ -12,7 +14,15 @@
 | **引用正确率** | 72.5% | **97.5%** | +25pp |
 | 命中@5 | 95.0% | 97.5% | +2.5pp |
 
-*评测器: LLM-as-judge 三票多数决（v2 校准版）；100 题评估集（知识40/数据30/事务15/陷阱15）*
+### 数据分析（30 题评估集，三档难度）
+
+| 指标 | 数值 | 说明 |
+|---|---|---|
+| **SQL 一次通过率** | **85.0%** | 首次执行无错误 |
+| **结果正确率** | **75.0%** | 关键数字命中（口径宽容匹配） |
+| **陷阱识别率** | **80.0%** | 正确识别数据缺失/单位混用/负值/脏数据 |
+
+*评测器: 知识题 LLM-as-judge 三票多数决；数据题 SQL 预计算精确比对（±15% 口径宽容）*
 
 ## 三大场景
 
@@ -36,20 +46,21 @@
 ```
 用户问题
    ↓
-┌─────────────────┐
-│ 意图路由(轻量规则) │──→ simple(单轮RAG, 1/3成本)
-└─────────────────┘
-   │ 复杂问题
+┌────────────────────┐
+│ 意图路由(三路,轻量)  │
+└────────────────────┘
+   ├─ data    (销售额/退货率/环比…) → 全工具 Agent
+   │      get_schema → run_sql(自检) → compare_metric(环比异常) → plot_chart
+   ├─ agentic (复杂知识问题)        → Agentic RAG (LangGraph)
+   │      retrieve → judge ─充分→ generate
+   │         ↑        └不充分→ rewrite ↺(≤2次)
+   └─ simple  (简单知识问题)        → 单轮 RAG (1/3 成本)
    ↓
-┌─────────────────────────────────────────┐
-│ Agentic RAG (LangGraph)                  │
-│ retrieve → judge ──充分──→ generate      │
-│    ↑        └─不充分→ rewrite ↺(≤2次)    │
-└─────────────────────────────────────────┘
+共享底座: Agent Loop(裸写+SQL泄漏兜底) · 短期记忆(滑动窗口)
+        · Standalone Question 重写 · 拒答降级 · SQL 方言修正
+        · 只读护栏 · trace 落盘 · token 统计 · 指标口径字典
    ↓
-共享底座: Agent Loop(裸写) · 短期记忆(滑动窗口)
-         · Standalone Question 重写 · 拒答降级
-         · SQL 只读护栏 · trace 落盘 · token 统计
+工具层: 进程内函数 或 MCP 标准协议(USE_MCP=1, 与实现解耦)
 ```
 
 ### 关键设计
@@ -63,27 +74,40 @@
 
 ## 快速开始
 
-```bash
-# 1. 环境
-pip install zhipuai chromadb sentence-transformers langgraph fastapi uvicorn mcp faker
+> ⚠️ **安装必读**：`zhipuai` 与 `mcp` 有 pyjwt 版本声明冲突（实测 pyjwt==2.15.1 下两者功能均正常），请用下面的分步安装，不要一行全装。
 
-# 2. 配置 API Key (智谱免费档: open.bigmodel.cn)
+```bash
+# 1. 创建虚拟环境
+python -m venv .venv
+.venv\Scripts\activate        # Windows (Linux/Mac: source .venv/bin/activate)
+
+# 2. 分步安装依赖(先装其余, 最后装 mcp 绕过 pyjwt 联合解析冲突)
+pip install zhipuai sentence-transformers chromadb langgraph langchain-core fastapi uvicorn pydantic requests faker matplotlib
+pip install mcp==2.3.0
+#    或用 requirements.txt: 先注释掉 mcp 那行 pip install -r requirements.txt, 再 pip install mcp==2.3.0
+
+# 3. 配置 API Key (智谱免费档: open.bigmodel.cn)
 #    编辑 scripts/config.py 填入你的 key
 
-# 3. 造数据(语料48篇 + 业务库11万行 + 评估集100题)
+# 4. 造数据(语料48篇 + 业务库11万行 + 知识评估集100题 + 数据评估集30题)
 cd scripts
-python gen_corpus.py    # 需 API Key
-python gen_data.py
-python gen_eval.py
+python gen_corpus.py       # 需 API Key, 批量生成语料
+python gen_data.py         # 业务数据库造数(含数据陷阱)
+python gen_eval.py         # 知识题评估集
+python gen_data_eval.py    # 数据题评估集
 
-# 4. 入库(M1)
+# 5. 入库(M1 文档管道)
 python ingest.py
 
-# 5. 启动服务(M4)
-python server.py        # http://127.0.0.1:8000
+# 6. 启动服务(M4, 含 Web 界面)
+python server.py           # http://127.0.0.1:8000
+#    可选: MCP 协议模式(工具与实现解耦)
+#    另开终端: python mcp_server.py --http   # http://127.0.0.1:9000/mcp
+#    再以 USE_MCP=1 python server.py 启动, Agent 即通过 MCP 消费工具
 
-# 6. 跑评测(复现对比报告)
-python eval_run.py --out baseline
+# 7. 跑评测(复现对比报告)
+python eval_run.py --out baseline        # 知识题(基线)
+python eval_data.py --out v2             # 数据题
 ```
 
 ## 项目结构
