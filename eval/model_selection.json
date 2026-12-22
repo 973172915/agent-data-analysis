@@ -1,0 +1,17 @@
+{
+ "glm-4-flash-250414": {
+  "tool_rate": 100,
+  "ans_rate": 78,
+  "n": 9
+ },
+ "glm-4-flash": {
+  "tool_rate": 100,
+  "ans_rate": 78,
+  "n": 9
+ },
+ "glm-4.5-flash": {
+  "tool_rate": 100,
+  "ans_rate": 89,
+  "n": 9
+ }
+}
