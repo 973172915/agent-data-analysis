@@ -199,6 +199,10 @@ def answer_dispatch(q: str, session_id: str = "default"):
     history = mem_history_block(session_id)
     # ① Standalone 重写: 历史中的"那/它/满10年呢" → 独立完整问题
     sq = standalone_rewrite(session_id, q)
+    # ★ 路由用改写后的 sq 再判一次: 指代式追问("那11月呢")只有改写后("2026年11月总销售额")才看得出是 data。
+    #   原来用原始 q 判, 导致多轮数据追问走错 simple 链路(实测 bug)。
+    #   无历史时 sq==q, 行为不变。
+    route = route_question(sq) if sq != q else route
     # 数据分析链路(route_question 已判定 data) → 走全工具 Agent
     if route == "data":
         # glm-4-flash 对纯疑问句式(如"各品类销售额是多少")会当闲聊拒绝调工具,
@@ -207,7 +211,8 @@ def answer_dispatch(q: str, session_id: str = "default"):
         action_q = f"帮我用工具查询: {sq}\n\n{_METRICS_BRIEF}"
         r = run_agent(action_q, verbose=False)
         return {"answer": r["answer"], "tokens": r.get("tokens", {"in": 0, "out": 0}),
-                "steps": r["steps"], "trace": r["trace"] + [{"node": "standalone_rewrite", "rewritten": sq}]}
+                "steps": r["steps"], "route": route,
+                "trace": r["trace"] + [{"node": "standalone_rewrite", "rewritten": sq}]}
     if route == "agentic":
         r = agentic_answer(sq, verbose=False)
         # ② 拒答降级: 库里真没有时, 用宽泛背景 + 历史再答一次(外推+标注不确定)
@@ -216,28 +221,26 @@ def answer_dispatch(q: str, session_id: str = "default"):
                                "\n(若资料无直接答案,基于最相关已有规定说明现状,并明确指出无规定建议咨询HR)",
                                verbose=False)
         return {"answer": r["answer"], "tokens": {"in": 0, "out": 0},
-                "steps": r["round_no"] + 2, "trace": r["trace"] + [{"node": "standalone_rewrite", "rewritten": sq}]}
+                "steps": r["round_no"] + 2, "route": route,
+                "trace": r["trace"] + [{"node": "standalone_rewrite", "rewritten": sq}]}
     r = answer_simple(sq)
     if history and ("未找到" in r["answer"] or "未提及" in r["answer"]):
         r2 = answer_simple(history + "\n当前问题: " + q +
                            "\n(若资料无直接答案,基于最相关已有规定说明现状,并明确指出无规定建议咨询HR)")
         if "未找到" not in r2["answer"]:
             r = r2
-    return r
+    return {**r, "route": route}
 
 # ---------- SSE 流式 ----------
 def sse_gen(question: str, session_id: str):
     t0 = time.time()
-    route = route_question(question)
+    # 统一路由来源: answer_dispatch 内部会用改写后问题(standalone)再判路由并随结果返回。
+    # 这里不再用原始 question 预判(否则"那11月呢"会被判 simple 而跳过 trace, 与实际执行的 data 链路不一致)。
+    r = answer_dispatch(question, session_id)
+    route = r.get("route", "simple")
     yield f"data: {json.dumps({'type':'route','route':route}, ensure_ascii=False)}\n\n"
-    if route == "simple":
-        r = answer_dispatch(question, session_id)
-        for chunk in _split_stream(r["answer"]):
-            yield f"data: {json.dumps({'type':'delta','content':chunk}, ensure_ascii=False)}\n\n"
-            time.sleep(0.03)
-        tin, tout, steps, trace = r["tokens"]["in"], r["tokens"]["out"], 1, r["trace"]
-    else:
-        r = answer_dispatch(question, session_id)
+    if route != "simple":
+        # 非 simple 链路(agentic/data): 推送执行过程 trace + 图表
         for t in r["trace"]:
             if not isinstance(t, dict):
                 continue
@@ -250,10 +253,11 @@ def sse_gen(question: str, session_id: str):
                 if cp:
                     fname = Path(cp).name
                     yield f"data: {json.dumps({'type':'chart','url':f'/charts/{fname}'}, ensure_ascii=False)}\n\n"
-        for chunk in _split_stream(r["answer"]):
-            yield f"data: {json.dumps({'type':'delta','content':chunk}, ensure_ascii=False)}\n\n"
-            time.sleep(0.03)
-        tin, tout, steps, trace = 0, 0, r["steps"], r["trace"]
+    for chunk in _split_stream(r["answer"]):
+        yield f"data: {json.dumps({'type':'delta','content':chunk}, ensure_ascii=False)}\n\n"
+        time.sleep(0.03)
+    tin, tout = r["tokens"].get("in", 0), r["tokens"].get("out", 0)
+    steps, trace = r["steps"], r["trace"]
     latency = int((time.time() - t0) * 1000)
     mem_save(session_id, question, r["answer"])   # 写入短期记忆
     log_trace(session_id, route, question, steps, tin, tout, latency, r["answer"], trace)
