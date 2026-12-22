@@ -170,7 +170,11 @@ def standalone_rewrite(session_id: str, question: str) -> str:
 def answer_dispatch(q: str, session_id: str = "default"):
     """三路分发: 数据分析→run_agent(全工具); 知识→agentic_rag/simple
     检索链路: standalone 重写 → 干净检索; 生成链路: 带历史(指代) + 拒答降级"""
-    _METRICS_BRIEF = """
+    # 当前日期: 运行时从权威源 datetime.now() 动态取, 不硬编码(避免过期)。
+    # 必须注入 —— 否则模型调完 get_current_date 后仍把过去的月份当"未来"而放弃调 run_sql(实测根因)。
+    _today = datetime.now().strftime("%Y-%m-%d")
+    _METRICS_BRIEF = f"""
+【当前日期】{_today} (相对时间如"上个月/最近30天"据此换算为绝对日期)
 【指标口径(必须遵守)】
 - 销售额/GMV = SUM(amount) WHERE status IN ('completed','shipped')，不含 pending/refunded
 - 客单价 = SUM(amount)/COUNT(DISTINCT user_id)；平均订单金额 = AVG(amount)，两者不同
