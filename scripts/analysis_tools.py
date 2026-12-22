@@ -9,8 +9,8 @@
 import json
 import re
 import sqlite3
-import signal
 import threading
+import uuid
 from pathlib import Path
 from datetime import datetime
 
@@ -34,28 +34,101 @@ def fix_sql_dialect(sql: str) -> str:
     # DATE_FORMAT → strftime 略(按需扩展)
     return s
 
+def _strip_sql_noise(sql: str) -> str:
+    """剥离字符串字面量与注释, 仅保留 SQL 语法骨架(用于关键字检查, 避免误伤 last_update/字符串)"""
+    out, i, n = [], 0, len(sql)
+    while i < n:
+        c = sql[i]
+        if c == "'":
+            j = i + 1
+            while j < n:
+                if sql[j] == "'":
+                    if j + 1 < n and sql[j + 1] == "'":
+                        j += 2
+                        continue
+                    break
+                j += 1
+            out.append(" ")
+            i = j + 1
+            continue
+        if c == '"':
+            j = i + 1
+            while j < n and sql[j] != '"':
+                j += 1
+            out.append(" ")
+            i = j + 1
+            continue
+        if c == "-" and i + 1 < n and sql[i + 1] == "-":
+            j = sql.find("\n", i)
+            out.append(" ")
+            i = n if j == -1 else j
+            continue
+        if c == "/" and i + 1 < n and sql[i + 1] == "*":
+            j = sql.find("*/", i + 2)
+            out.append(" ")
+            i = n if j == -1 else j + 2
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+_FORBIDDEN_RE = re.compile(
+    r"\b(insert|update|delete|drop|alter|create|attach|detach|pragma|vacuum|"
+    r"reindex|analyze|truncate|grant|revoke|replace\s+into)\b", re.I)
+
+
+def _validate_sql(sql: str):
+    """返回 (可执行SQL, None) 或 (None, 错误信息)。
+    规则: 去字面量/注释后仅允许单条 SELECT 或 WITH...SELECT 语句; 关键字按词边界匹配。"""
+    s = fix_sql_dialect(sql)
+    skeleton = _strip_sql_noise(s).strip()
+    if skeleton.endswith(";"):
+        skeleton = skeleton[:-1].strip()
+    if ";" in skeleton:
+        return None, "安全拦截: 不允许多条语句"
+    if not re.match(r"^(select|with)\b", skeleton, re.I):
+        return None, "安全拦截: 仅允许 SELECT 查询"
+    if _FORBIDDEN_RE.search(skeleton):
+        return None, "安全拦截: 仅允许 SELECT 查询"
+    return s, None
+
+
+# SQLite 作者器: 数据库级写操作全部拒绝(与 PRAGMA query_only 双保险)
+_DENY_ACTIONS = {getattr(sqlite3, n) for n in (
+    "SQLITE_INSERT", "SQLITE_UPDATE", "SQLITE_DELETE",
+    "SQLITE_DROP_TABLE", "SQLITE_DROP_INDEX", "SQLITE_DROP_VIEW", "SQLITE_DROP_TRIGGER",
+    "SQLITE_CREATE_TABLE", "SQLITE_CREATE_INDEX", "SQLITE_CREATE_VIEW", "SQLITE_CREATE_TRIGGER",
+    "SQLITE_CREATE_VTABLE", "SQLITE_DROP_VTABLE", "SQLITE_ALTER_TABLE",
+    "SQLITE_ATTACH", "SQLITE_DETACH", "SQLITE_PRAGMA",
+    "SQLITE_TRANSACTION", "SQLITE_SAVEPOINT", "SQLITE_REINDEX", "SQLITE_ANALYZE",
+) if hasattr(sqlite3, n)}
+
+
+def _readonly_authorizer(action, arg1, arg2, dbname, source):
+    return sqlite3.SQLITE_DENY if action in _DENY_ACTIONS else sqlite3.SQLITE_OK
+
+
 def run_sql_guarded(sql: str, db_path: str = None):
     """只读 SQL + 行数上限 + 超时 + 耗时
     db_path: 可选, 指定目标 SQLite 文件(默认 biz.db)。用于接入外部真实库(如 BIRD 基准), 向后兼容。"""
-    s = fix_sql_dialect(sql)
-    forbidden = ["insert", "update", "delete", "drop", "alter", "create",
-                 "attach", "pragma", "vacuum", "reindex"]
-    low = s.lower()
-    if any(k in low for k in forbidden) or not low.startswith("select"):
-        return {"error": "安全拦截: 仅允许 SELECT 查询"}
-    # 多语句拦截
-    if ";" in s and not s.endswith(";"):
-        return {"error": "安全拦截: 不允许多条语句"}
+    s, err_msg = _validate_sql(sql)
+    if err_msg:
+        return {"error": err_msg}
 
     target_db = db_path or DB
     result = {"columns": None, "rows": None, "row_count": 0, "truncated": False, "db": str(target_db)}
     err = {}
+    holder = {}
 
     def target():
+        conn = None
         try:
             t0 = datetime.now()
             conn = sqlite3.connect(target_db, timeout=SQL_TIMEOUT_S)
-            conn.execute("PRAGMA query_only = ON")   # 数据库级只读(双保险)
+            holder["conn"] = conn
+            conn.execute("PRAGMA query_only = ON")   # 数据库级只读(第一道保险)
+            conn.set_authorizer(_readonly_authorizer)  # 作者器拦截所有写操作(第二道保险)
             cur = conn.execute(s)
             result["columns"] = [d[0] for d in cur.description]
             rows = cur.fetchmany(MAX_ROWS + 1)
@@ -65,14 +138,25 @@ def run_sql_guarded(sql: str, db_path: str = None):
             result["rows"] = [[str(x) for x in r] for r in rows]
             result["row_count"] = len(rows)
             result["elapsed_ms"] = int((datetime.now() - t0).total_seconds() * 1000)
-            conn.close()
         except Exception as e:
             err["error"] = f"SQL执行错误: {e}"
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
 
     th = threading.Thread(target=target, daemon=True)
     th.start()
     th.join(timeout=SQL_TIMEOUT_S)
     if th.is_alive():
+        c = holder.get("conn")
+        if c is not None:
+            try:
+                c.interrupt()   # 打断仍在执行的查询, 避免线程/连接泄漏
+            except Exception:
+                pass
         return {"error": f"查询超时(>{SQL_TIMEOUT_S}s), 请优化SQL(检查是否全表扫描/缺条件)"}
     if "error" in err:
         return {**err, "hint": "请检查表名/列名/语法后重试"}
@@ -171,7 +255,8 @@ def plot_chart(chart_type: str, title: str, categories: list, values: list, y_la
         return {"error": "values 必须为数字"}
 
     fig, ax = plt.subplots(figsize=(8, 5), dpi=110)
-    fname = f"chart_{datetime.now().strftime('%H%M%S')}_{abs(hash(title)) % 10000}.png"
+    # 微秒+随机后缀, 避免同一秒内同标题图表互相覆盖(原 hash(title) 跨进程随机且秒级碰撞)
+    fname = f"chart_{datetime.now().strftime('%H%M%S_%f')}_{uuid.uuid4().hex[:4]}.png"
     fpath = CHARTS / fname
 
     ct = chart_type.lower()

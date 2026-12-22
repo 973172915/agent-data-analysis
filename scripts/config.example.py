@@ -22,6 +22,12 @@ MODELS = {
 # 降级链: 主力模型 429/超时时按序尝试(建议加一个不同模型作为退路)
 FALLBACK_CHAIN = ["glm-4-flash-250414"]
 
+# 外部 LLM 端点(OpenAI 兼容, 可选; text2sql 等需更强模型的场景)
+# 三个值都走环境变量, 不落明文
+DEEPSEEK_BASE_URL = os.environ.get("DEEPSEEK_BASE_URL", "")
+DEEPSEEK_API_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
+DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-v4.1-flash")
+
 
 def get_model(role: str = "flagship") -> str:
     """统一模型入口: 所有模块从这里拿模型名, 禁止硬编码"""

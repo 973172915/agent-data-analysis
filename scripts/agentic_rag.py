@@ -34,6 +34,16 @@ class KBState(TypedDict):
     context: str           # 最终拼装的上下文
     answer: str            # 最终答案
     trace: list            # 执行轨迹
+    tokens_in: int         # 累计输入 token
+    tokens_out: int        # 累计输出 token
+
+
+def _usage(resp):
+    """从 LLM 响应中取 (in, out) tokens, 缺失时按 0 计"""
+    u = getattr(resp, "usage", None)
+    if u is None:
+        return 0, 0
+    return (getattr(u, "prompt_tokens", 0) or 0, getattr(u, "completion_tokens", 0) or 0)
 
 
 
@@ -65,11 +75,17 @@ def node_judge(state: KBState) -> dict:
     r = llm_chat(
         messages=[{"role": "user", "content": JUDGE_PROMPT.format(q=state["question"], docs=docs)}],
         temperature=0.1)
+    tin, tout = _usage(r)
     txt = r.choices[0].message.content
     import re
     m = re.search(r"\{.*\}", txt, re.S)
-    judge = json.loads(m.group()) if m else {"sufficient": True, "reason": "parse_fail_fallback"}
-    return {"judge": judge, "trace": state["trace"] + [{"node": "judge", **judge}]}
+    try:
+        judge = json.loads(m.group()) if m else {"sufficient": True, "reason": "parse_fail_fallback"}
+    except (json.JSONDecodeError, AttributeError):
+        judge = {"sufficient": True, "reason": "parse_fail_fallback"}
+    return {"judge": judge, "trace": state["trace"] + [{"node": "judge", **judge}],
+            "tokens_in": state.get("tokens_in", 0) + tin,
+            "tokens_out": state.get("tokens_out", 0) + tout}
 
 
 # ---------- 节点 3: 查询改写 ----------
@@ -92,8 +108,11 @@ def node_rewrite(state: KBState) -> dict:
             reason=state["judge"].get("missing", state["judge"].get("reason", "")))}],
         temperature=0.7)
     new_q = r.choices[0].message.content.strip().strip('"').split("\n")[0][:60]
+    tin, tout = _usage(r)
     return {"queries": state["queries"] + [new_q],
-            "trace": state["trace"] + [{"node": "rewrite", "new_query": new_q}]}
+            "trace": state["trace"] + [{"node": "rewrite", "new_query": new_q}],
+            "tokens_in": state.get("tokens_in", 0) + tin,
+            "tokens_out": state.get("tokens_out", 0) + tout}
 
 
 # ---------- 节点 4: 生成(强化版 prompt) ----------
@@ -120,8 +139,11 @@ def node_generate(state: KBState) -> dict:
             {"role": "user", "content": GEN_PROMPT.format(context=context, question=state["question"])},
         ],
         temperature=0.3)
+    tin, tout = _usage(r)
     return {"answer": r.choices[0].message.content,
-            "trace": state["trace"] + [{"node": "generate"}]}
+            "trace": state["trace"] + [{"node": "generate"}],
+            "tokens_in": state.get("tokens_in", 0) + tin,
+            "tokens_out": state.get("tokens_out", 0) + tout}
 
 
 # ---------- 路由函数 ----------
@@ -150,7 +172,8 @@ app = build_graph()
 
 
 def agentic_answer(question: str, verbose=True):
-    init = {"question": question, "queries": [question], "round_no": 0, "trace": []}
+    init = {"question": question, "queries": [question], "round_no": 0, "trace": [],
+            "tokens_in": 0, "tokens_out": 0}
     final = app.invoke(init)
     if verbose:
         for t in final["trace"]:

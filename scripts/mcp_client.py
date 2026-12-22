@@ -14,16 +14,22 @@ import threading
 
 
 class MCPToolBridge:
-    """轻量 MCP Streamable HTTP 客户端(线程安全, 自动重连)"""
+    """轻量 MCP Streamable HTTP 客户端(线程安全, session 失效自动重连)"""
 
     def __init__(self, url: str):
         self.url = url
         self.session_id = None
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._initialized = False
         self._tools_cache = None
 
-    def _rpc(self, payload: dict) -> dict:
+    def _reset(self):
+        self.session_id = None
+        self._initialized = False
+        self._tools_cache = None
+
+    def _post(self, payload: dict):
+        """发一次 JSON-RPC 请求, 返回 (data, status_code); 解析失败返回 (None, status)"""
         h = {"Content-Type": "application/json; charset=utf-8",
              "Accept": "application/json, text/event-stream"}
         if self.session_id:
@@ -34,15 +40,43 @@ class MCPToolBridge:
         if sid:
             self.session_id = sid
         data = None
-        for line in r.text.split("\n"):
-            if line.startswith("data: "):
-                data = json.loads(line[6:])
-                break
+        ctype = (r.headers.get("content-type") or "").lower()
+        if "text/event-stream" in ctype:
+            for line in r.text.split("\n"):
+                if line.startswith("data: "):
+                    data = json.loads(line[6:])
+                    break
+        else:
+            # 直接 JSON 响应(非 SSE); 解析失败再退回按 SSE 行解析
+            try:
+                data = r.json()
+            except ValueError:
+                for line in r.text.split("\n"):
+                    if line.startswith("data: "):
+                        data = json.loads(line[6:])
+                        break
+        return data, r.status_code
+
+    def _send(self, payload: dict) -> dict:
+        data, status = self._post(payload)
         if data is None:
-            raise RuntimeError(f"MCP 响应解析失败: {r.text[:200]}")
+            raise RuntimeError(f"MCP 响应解析失败(status={status}): 会话可能已失效")
         if "error" in data:
             raise RuntimeError(f"MCP 错误: {data['error']}")
         return data
+
+    def _rpc(self, payload: dict) -> dict:
+        """单次 RPC; 若失败(如服务重启/会话过期), 重新 initialize 后重试一次"""
+        with self._lock:
+            try:
+                return self._send(payload)
+            except Exception:
+                # initialize 自身失败、或是通知类消息(无 id, 服务端可返回空响应)时不重连, 避免递归
+                if payload.get("method") == "initialize" or "id" not in payload:
+                    raise
+                self._reset()
+                self.connect()
+                return self._send(payload)
 
     def connect(self):
         """initialize 握手(幂等)"""
@@ -55,7 +89,8 @@ class MCPToolBridge:
                        "params": {"protocolVersion": "2025-03-26", "capabilities": {},
                                   "clientInfo": {"name": "zhiliao-agent", "version": "1.0"}}})
             try:
-                self._rpc({"jsonrpc": "2.0", "method": "notifications/initialized"})
+                # 通知无 id, 服务端通常返回 202 空响应, 直接发不解析结果
+                self._post({"jsonrpc": "2.0", "method": "notifications/initialized"})
             except Exception:
                 pass
             self._initialized = True

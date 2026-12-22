@@ -293,7 +293,7 @@ function renderHistory() {
       const d = add(m.cls, '');
       if (m.cls === 'bot') {
         const span = document.createElement('span'); span.className = 'txt';
-        span.innerHTML = renderMD(m.text);
+        span.innerHTML = renderMD(m.text || '');
         d.appendChild(span);
       }
       if (m.chartUrl) {
@@ -325,8 +325,18 @@ async function send(){
     const es = new EventSource('/v1/chat/stream?msg=' + encodeURIComponent(q) + '&session_id=' + encodeURIComponent(sessionId));
     es.onmessage = e => {
       const d = JSON.parse(e.data);
-      if (d.type === 'route') tr.innerHTML = '<span class="dot"></span><span>路由: ' + d.route + '</span>';
-      else if (d.type === 'trace') tr.innerHTML = '<span class="dot"></span><span>' + tr.textContent.replace('⟳ 思考中…','').replace('路由: '+d.route,'') + (tr.dataset.steps||'') + d.node + '</span>', tr.dataset.steps = (tr.dataset.steps||'') + d.node + ' → ';
+      if (d.type === 'route') {
+        tr.dataset.route = d.route;
+        tr.innerHTML = '<span class="dot"></span><span>路由: ' + d.route + '</span>';
+      }
+      else if (d.type === 'trace') {
+        tr.dataset.steps = (tr.dataset.steps || '') + d.node + ' → ';
+        tr.innerHTML = '<span class="dot"></span><span>' + (tr.dataset.route ? '路由: ' + tr.dataset.route + ' · ' : '') + tr.dataset.steps + '</span>';
+      }
+      else if (d.type === 'error') {
+        tr.innerHTML = '<span style="color:#dc2626">⚠ ' + (d.message || '处理失败') + '</span>';
+        btn.disabled = false; es.close();
+      }
       else if (d.type === 'chart') {
         chartUrl = d.url;
         const img = document.createElement('img');

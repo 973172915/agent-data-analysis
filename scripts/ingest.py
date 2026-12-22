@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """
 知了项目 - M1 文档处理管道
-链路: Markdown 解析 → 按标题分块(超长二次切512/overlap64) → bge-m3 Embedding → Chroma 入库
-设计决策: ①标题层级切分 ②bge-m3(硅基流动) ③表格整块保留 ④元数据溯源
+链路: Markdown 解析 → 按标题分块(超长二次切512/overlap64) → 本地 bge-small-zh  Embedding → Chroma 入库
+设计决策: ①标题层级切分 ②本地 bge-small-zh-v1.5(零成本, 512维) ③表格整块保留 ④元数据溯源
 """
 import os
 import re

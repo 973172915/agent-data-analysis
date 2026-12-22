@@ -30,6 +30,21 @@ def search_knowledge_base(query: str, top_k: int = 5) -> str:
         for h in hits]}, ensure_ascii=False)
 
 
+def _extract_sql(text: str) -> str:
+    """从 LLM 输出中稳健提取 SQL(兼容 ```sql 代码块 / 裸 SQL / 解释文字前缀)"""
+    import re
+    t = text or ""
+    m = re.search(r"```(?:sql|sqlite)?\s*(.*?)```", t, re.S | re.I)
+    cand = m.group(1) if m else t.replace("```", "")
+    cand = cand.strip()
+    m2 = re.search(r"\b(select|with)\b.*", cand, re.S | re.I)
+    if m2:
+        cand = m2.group(0)
+    elif not re.match(r"^\s*(select|with)\b", cand, re.I):
+        return ""
+    return cand.strip().rstrip(";").strip()
+
+
 @mcp.tool()
 def query_business_data(question: str) -> str:
     """查询知了公司业务数据(订单/退货/员工/物流/汇率)。
@@ -37,12 +52,16 @@ def query_business_data(question: str) -> str:
     示例: '上个月退货率最高的品类' / '客服部有多少人'"""
     from agent_loop import t_get_schema, t_run_sql
     from llm import chat
+    from datetime import datetime
     schema = t_get_schema()
+    today = datetime.now().strftime("%Y-%m-%d")
     r = chat(
-        messages=[{"role": "system", "content": "根据表结构生成一条SQLite SELECT语句,只输出SQL本身。"},
+        messages=[{"role": "system", "content": f"根据表结构生成一条SQLite SELECT语句(支持WITH),只输出SQL本身。当前日期: {today}。"},
                   {"role": "user", "content": f"表结构:\n{json.dumps(schema, ensure_ascii=False)}\n\n问题: {question}"}],
         temperature=0.1)
-    sql = r.choices[0].message.content.strip().strip("`").replace("sql\n", "")
+    sql = _extract_sql(r.choices[0].message.content)
+    if not sql:
+        return json.dumps({"error": "SQL 生成失败(模型未输出可执行语句)", "question": question}, ensure_ascii=False)
     result = t_run_sql(sql)
     return json.dumps({"sql": sql, "result": result}, ensure_ascii=False)
 

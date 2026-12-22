@@ -5,9 +5,9 @@
 #   zhipuai 声明需要 pyjwt<2.9.0, 而 mcp>=2.3.0 需要 pyjwt>=2.10.1, 二者元数据互斥。
 #   实测 pyjwt==2.15.1 下 zhipuai 与 mcp 功能均正常(zhipuai 并未实际用到冲突 API)。
 #   因此请分两步安装, 绕过 pip 的联合解析(否则会报 ResolutionImpossible):
-#     1) pip install -r requirements.txt --exclude mcp   # 或先注释掉 mcp 那行
-#     2) pip install mcp==2.3.0
-#    推荐直接用仓库提供的安装脚本(见 README)。
+#     1) 先注释掉本文件末尾 mcp 那行, 执行 pip install -r requirements.txt
+#     2) 再单独执行 pip install mcp==2.3.0
+#    (pip 没有 --exclude 参数, 不能写 pip install -r requirements.txt --exclude mcp)
 
 # --- LLM / Embedding ---
 zhipuai==2.1.5.20250825          # 智谱 GLM API(主力模型 + embedding)

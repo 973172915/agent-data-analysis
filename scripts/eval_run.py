@@ -86,8 +86,9 @@ def run(out_name="baseline", limit=None):
         j = llm_judge(q["question"], q["expect"], ans)
         covered += bool(j.get("covered"))
         halluc += bool(j.get("hallucination"))
-        # 4) 引用正确: 答案中提到的来源文档 == 期望 evidence 文档
-        cite = bool(ev_doc and ev_doc.split("_")[0] in ans)
+        # 4) 引用正确: 答案的 [来源: xxx] 标注中包含期望 evidence 文档
+        cites = re.findall(r"\[来源[:：]\s*([^\]]+)\]", ans)
+        cite = bool(ev_doc and any(ev_doc.split("_")[0] in c for c in cites))
         cite_ok += cite
         results.append({**q, "answer": ans, "judge": j, "hit5": hit, "cite_ok": cite,
                         "tokens": {"in": tin, "out": tout}})

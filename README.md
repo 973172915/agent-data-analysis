@@ -5,7 +5,11 @@
 
 ## 核心成果（评测数据说话）
 
-### 知识问答（100 题评估集）
+### 知识问答（40 题 knowledge 类评估集）
+
+> 说明：`eval/questions.jsonl` 共 100 题（knowledge 40 / data 30 / transaction 15 / trap 15），
+> `eval_run.py` 目前只自动评测 knowledge 40 题；data 30 题由 `eval_data.py` 单独评测；
+> transaction / trap 各类 15 题尚未接入自动评测脚本。
 
 | 指标 | M2 基线（单轮 RAG） | M3 Agentic（自查+改写重查） | 变化 |
 |---|---|---|---|
@@ -22,7 +26,8 @@
 | **结果正确率** | **75.0%** | 关键数字命中（口径宽容匹配） |
 | **陷阱识别率** | **80.0%** | 正确识别数据缺失/单位混用/负值/脏数据 |
 
-*评测器: 知识题 LLM-as-judge 三票多数决；数据题 SQL 预计算精确比对（±15% 口径宽容）*
+*评测器: 知识题 LLM-as-judge 三票多数决；数据题 SQL 预计算精确比对（±15% 口径宽容）+ 陷阱题 LLM 语义判定（三票多数决）。
+⚠️ 上表数据为评测器修正前（v2-tolerant）的历史结果，修正评测器后尚未全量重跑，重跑命令见文末。*
 
 ## 三大场景
 
@@ -84,7 +89,8 @@ python -m venv .venv
 # 2. 分步安装依赖(先装其余, 最后装 mcp 绕过 pyjwt 联合解析冲突)
 pip install zhipuai sentence-transformers chromadb langgraph langchain-core fastapi uvicorn pydantic requests faker matplotlib
 pip install mcp==2.3.0
-#    或用 requirements.txt: 先注释掉 mcp 那行 pip install -r requirements.txt, 再 pip install mcp==2.3.0
+#    或用 requirements.txt: 先注释掉 mcp 那行后 pip install -r requirements.txt, 再单独 pip install mcp==2.3.0
+#    (pip 没有 --exclude 参数, 不能写 pip install -r requirements.txt --exclude mcp)
 
 # 3. 配置 API Key (智谱免费档: open.bigmodel.cn)
 #    编辑 scripts/config.py 填入你的 key
@@ -133,10 +139,10 @@ zhiliao/
     ├── ingest.py         # M1 文档管道(分块/表格保护/入库)
     ├── rag_basic.py      # M2 基础 RAG
     ├── eval_run.py       # 评测运行器(三票 judge)
-    ├── agent_loop.py     # M3a 裸写 Agent Loop + 6 工具
+    ├── agent_loop.py     # M3a 裸写 Agent Loop + 工具注册表(检索/分析/事务)
     ├── agentic_rag.py    # M3b LangGraph Agentic RAG
     ├── server.py         # M4 FastAPI + SSE + trace + 记忆
-    ├── mcp_server.py     # M5 MCP Server(2 tools)
+    ├── mcp_server.py     # M5 MCP Server(3 tools: search_knowledge_base / query_business_data / analyze_data)
     └── web.html          # Web 界面(Agent 过程可视化)
 ```
 
@@ -156,3 +162,6 @@ Python 3.14 · GLM-4-Flash(免费) · LangGraph · Chroma · bge-small-zh(本地
 - 长尾知识边界（如"满10年年假"）依赖拒答降级外推，非精确回答
 - 免费档模型高峰期限流（429），生产需切付费档或加降级链
 - 评测 judge 用同源模型，存在自评偏差（已用三票缓解，更优方案是异源模型互评）
+- 自动评测覆盖不全：`questions.jsonl` 100 题中 transaction 15 题、trap 15 题暂无自动评测脚本
+- 评测器已修正（数字提取不再受 unicode 转义污染 / 陷阱题改 LLM 语义判定 / 引用按 `[来源: xxx]` 校验），
+  需重跑 `python eval_run.py --out baseline`、`python eval_data.py --out v2`、`python eval_class_level.py` 刷新报告数字

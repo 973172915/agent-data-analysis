@@ -10,6 +10,8 @@ import re
 import sqlite3
 import sys
 import threading
+import uuid
+from datetime import datetime
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -62,8 +64,9 @@ def t_get_schema():
     tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")]
     out = {}
     for t in tables:
-        cols = [c[1] for c in con.execute(f'PRAGMA table_info("{t}")')]
-        n = con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+        tq = str(t).replace('"', '""')   # 表名内双引号转义, 避免拼 SQL 语法错误
+        cols = [c[1] for c in con.execute(f'PRAGMA table_info("{tq}")')]
+        n = con.execute(f'SELECT COUNT(*) FROM "{tq}"').fetchone()[0]
         out[t] = f"{t} ({n}行): " + ", ".join(cols)
     con.close()
     return {"tables": out, "note": "外部库(无业务语义层/指标字典, 列名为原始字段名)"}
@@ -82,9 +85,88 @@ def t_run_sql(sql: str):
     return result
 
 
+LEAVE_TYPES = ("事假", "年假", "病假", "调休")
+# 待确认请假单草稿: confirm_token -> draft(仅在用户明确确认后才真正落库)
+_PENDING_LEAVES = {}
+_PENDING_LOCK = threading.Lock()
+
+
 def t_submit_leave(emp_name: str, leave_type: str, start_date: str, end_date: str, reason: str = ""):
-    """提交请假单(写操作, 需人工确认后才真正执行)"""
-    return {"status": "待确认", "msg": f"请假单已拟好: {emp_name} {leave_type} {start_date}至{end_date} 事由:{reason or '未填写'}。请用户确认后提交。", "need_confirm": True}
+    """第一步(写操作拟单): 校验参数并生成待确认草稿, 返回 confirm_token, 不写库。
+    用户确认后必须再由模型调用 confirm_leave(token) 才真正提交。"""
+    leave_type = (leave_type or "").strip()
+    if leave_type not in LEAVE_TYPES:
+        return {"error": f"请假类型需为 {'/'.join(LEAVE_TYPES)} 之一, 收到: {leave_type}"}
+    try:
+        sd = datetime.strptime((start_date or "").strip(), "%Y-%m-%d").date()
+        ed = datetime.strptime((end_date or "").strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return {"error": "日期格式需为 YYYY-MM-DD, 例如 2026-12-23"}
+    if ed < sd:
+        return {"error": "结束日期不能早于开始日期"}
+    key = (emp_name or "").strip()
+    if not key:
+        return {"error": "缺少员工姓名或工号"}
+    conn = sqlite3.connect(get_active_db() or DB)
+    try:
+        rows = conn.execute(
+            "SELECT emp_id,name,dept FROM employees WHERE name=? OR emp_id=?", (key, key)).fetchall()
+    finally:
+        conn.close()
+    if not rows:
+        return {"error": f"未找到员工「{key}」, 请确认姓名或工号(姓名需与员工表一致)"}
+    if len(rows) > 1:
+        cands = [{"emp_id": r[0], "name": r[1], "dept": r[2]} for r in rows]
+        return {"error": f"存在多位同名员工「{key}」, 请提供工号", "candidates": cands}
+    emp_id, name, dept = rows[0]
+    token = uuid.uuid4().hex[:8]
+    days = (ed - sd).days + 1
+    with _PENDING_LOCK:
+        if len(_PENDING_LEAVES) > 500:   # 防止草稿无限堆积
+            _PENDING_LEAVES.pop(next(iter(_PENDING_LEAVES)))
+        _PENDING_LEAVES[token] = {
+            "emp_id": emp_id, "emp_name": name, "dept": dept, "leave_type": leave_type,
+            "start_date": sd.isoformat(), "end_date": ed.isoformat(),
+            "days": days, "reason": (reason or "").strip(),
+        }
+    return {"status": "待确认", "need_confirm": True, "confirm_token": token,
+            "emp_id": emp_id, "emp_name": name, "dept": dept, "leave_type": leave_type,
+            "start_date": sd.isoformat(), "end_date": ed.isoformat(), "days": days,
+            "reason": (reason or "未填写"),
+            "msg": (f"已拟好请假单(尚未提交): {name}({emp_id}, {dept}) {leave_type} "
+                    f"{sd.isoformat()} 至 {ed.isoformat()} 共{days}天, 事由:{reason or '未填写'}。"
+                    f"必须先向用户展示并得到明确确认, 再调用 confirm_leave(confirm_token='{token}') 提交。")}
+
+
+def t_confirm_leave(confirm_token: str):
+    """第二步(写操作提交): 校验 confirm_token 后真正写入 leave_requests(状态=待审批)。"""
+    token = (confirm_token or "").strip()
+    with _PENDING_LOCK:
+        draft = _PENDING_LEAVES.pop(token, None)
+    if not draft:
+        return {"error": "确认单不存在或已提交/已失效, 请重新调用 submit_leave 拟单并让用户确认"}
+    conn = sqlite3.connect(get_active_db() or DB, timeout=5)
+    try:
+        with conn:
+            last = conn.execute("SELECT request_id FROM leave_requests ORDER BY request_id DESC LIMIT 1").fetchone()
+            if last and str(last[0]).startswith("LR") and str(last[0])[2:].isdigit():
+                rid = f"LR{int(str(last[0])[2:]) + 1:04d}"
+            else:
+                rid = f"LR{uuid.uuid4().int % 100000:05d}"
+            conn.execute(
+                "INSERT INTO leave_requests(request_id,emp_id,leave_type,start_date,end_date,status) "
+                "VALUES(?,?,?,?,?,'待审批')",
+                (rid, draft["emp_id"], draft["leave_type"], draft["start_date"], draft["end_date"]))
+    except sqlite3.Error as e:
+        return {"error": f"请假单写入失败: {e}"}
+    finally:
+        conn.close()
+    return {"status": "已提交", "request_id": rid, "emp_id": draft["emp_id"],
+            "emp_name": draft["emp_name"], "leave_type": draft["leave_type"],
+            "start_date": draft["start_date"], "end_date": draft["end_date"],
+            "days": draft["days"], "reason": draft["reason"] or "未填写",
+            "msg": (f"请假单已提交: {rid} {draft['emp_name']}({draft['emp_id']}) "
+                    f"{draft['leave_type']} {draft['start_date']} 至 {draft['end_date']}, 状态: 待审批")}
 
 
 def t_query_express(tracking_no: str):
@@ -99,13 +181,13 @@ def t_query_express(tracking_no: str):
 def t_get_fx_rate(currency: str, date: str = ""):
     conn = sqlite3.connect(DB)
     if date:
-        cur = conn.execute("SELECT rate FROM fx_rates WHERE currency=? AND date=?", (currency.upper(), date))
+        cur = conn.execute("SELECT rate,date FROM fx_rates WHERE currency=? AND date=?", (currency.upper(), date))
     else:
         cur = conn.execute("SELECT rate,date FROM fx_rates WHERE currency=? ORDER BY date DESC LIMIT 1", (currency.upper(),))
     row = cur.fetchone(); conn.close()
     if not row:
-        return {"error": f"暂无 {currency} 的汇率数据"}
-    return {"currency": currency.upper(), "rate": row[0]}
+        return {"error": f"暂无 {currency}{(' ' + date) if date else ''} 的汇率数据"}
+    return {"currency": currency.upper(), "rate": row[0], "date": row[1]}
 
 
 def t_get_metrics():
@@ -201,13 +283,22 @@ TOOLS = {
         "handler": t_save_report,
     },
     "submit_leave": {
-        "desc": "为员工提交请假单。这是写操作,调用后需要用户确认才会真正提交",
+        "desc": "请假第一步(拟单, 不写库): 按员工姓名或工号、请假类型、起止日期生成待确认请假单并返回 confirm_token。必须先向用户展示内容并等待用户明确确认, 不得自行确认",
         "params": {"type": "object", "properties": {
-            "emp_name": {"type": "string"}, "leave_type": {"type": "string", "description": "事假/年假/病假/调休"},
-            "start_date": {"type": "string"}, "end_date": {"type": "string"},
-            "reason": {"type": "string"}},
+            "emp_name": {"type": "string", "description": "员工姓名或工号(如 丁帆 / E1000)"},
+            "leave_type": {"type": "string", "description": "事假/年假/病假/调休"},
+            "start_date": {"type": "string", "description": "YYYY-MM-DD"},
+            "end_date": {"type": "string", "description": "YYYY-MM-DD"},
+            "reason": {"type": "string", "description": "请假事由,可选"}},
             "required": ["emp_name", "leave_type", "start_date", "end_date"]},
         "handler": t_submit_leave,
+    },
+    "confirm_leave": {
+        "desc": "请假第二步(写操作, 真正写入 leave_requests): 传入 submit_leave 返回的 confirm_token。仅当用户明确回复确认/同意提交后才能调用",
+        "params": {"type": "object", "properties": {
+            "confirm_token": {"type": "string", "description": "submit_leave 返回的待确认单 token"}},
+            "required": ["confirm_token"]},
+        "handler": t_confirm_leave,
     },
     "query_express": {
         "desc": "按快递单号查询物流状态",
@@ -232,11 +323,12 @@ TOOLS_SCHEMA = [{"type": "function", "function": {"name": n, "description": t["d
 # 用法: 启动 mcp_server.py --http (9000端口) 后, 设环境变量 USE_MCP=1 生效
 import os
 USE_MCP = os.environ.get("USE_MCP", "0") == "1"
+MCP_ENABLED = False   # 真正桥接成功且本地 run_sql 已移除时为 True(决定 SYSTEM 用哪套工具说明)
 if USE_MCP:
     try:
         from mcp_client import get_bridge
         _bridge = get_bridge()
-        # 把 MCP 上的 search_knowledge_base 挂进工具表(覆盖本地版, 走标准协议)
+        # 把 MCP 上的工具挂进工具表(覆盖本地版, 走标准协议)
         TOOLS["search_kb"] = _bridge.as_function(
             "search_knowledge_base",
             "在公司知识库中语义检索制度/产品/SOP/培训文档(经 MCP 协议调用远程工具服务)",
@@ -250,13 +342,12 @@ if USE_MCP:
             {"type": "object", "properties": {
                 "question": {"type": "string", "description": "中文数据问题"}},
              "required": ["question"]})
-        TOOLS_SCHEMA = [{"type": "function", "function": {"name": n, "description": t["desc"], "parameters": t["params"]}}
-                        for n, t in TOOLS.items()]
         # MCP 模式下移除本地 run_sql/get_schema, 强制数据查询走 MCP(避免双入口竞争)
         TOOLS.pop("run_sql", None)
         TOOLS.pop("get_schema", None)
         TOOLS_SCHEMA = [{"type": "function", "function": {"name": n, "description": t["desc"], "parameters": t["params"]}}
                         for n, t in TOOLS.items()]
+        MCP_ENABLED = True
         print(f"[MCP] 已桥接 {len(TOOLS)} 个工具(本地 run_sql/get_schema 已由 MCP query_data_mcp 替代)")
     except Exception as e:
         print(f"[MCP] 桥接失败, 使用本地工具: {e}")
@@ -272,7 +363,11 @@ SYSTEM = """你是公司智能助手「知了」。数据问题必须用 run_sql
 - leave_requests(301行): request_id,emp_id,leave_type,start_date,end_date,status
 - shipping(5001行): tracking_no,order_id,carrier,status,last_update
 - fx_rates(730行): date,currency,rate
-run_sql 返回的 quality.warnings 非空时必须向用户说明数据异常。两期对比用 compare_metric, 图表用 plot_chart, 指标口径查 get_metrics。知识/制度/流程问题用 search_kb, 查不到就说未找到。请假是写操作, 拟好后必须先请用户确认。知识类回答标注[来源: 文档名], 数据类给出数字和图表路径。"""
+run_sql 返回的 quality.warnings 非空时必须向用户说明数据异常。两期对比用 compare_metric, 图表用 plot_chart, 指标口径查 get_metrics。知识/制度/流程问题用 search_kb, 查不到就说未找到。请假是写操作: 先 submit_leave 拟单并向用户展示, 用户明确确认后再 confirm_leave 提交。知识类回答标注[来源: 文档名], 数据类给出数字和图表路径。"""
+
+# MCP 模式专用 SYSTEM: 不再提 run_sql(它已从 TOOLS 移除, 避免模型调用不存在的工具)
+SYSTEM_MCP = """你是公司智能助手「知了」。数据问题必须调用 query_data_mcp(入参为自然语言数据问题), 禁止凭记忆回答数字, 禁止说"无法提供数据"——你有数据查询工具。
+query_data_mcp 返回的 quality.warnings 非空时必须向用户说明数据异常。知识/制度/流程问题用 search_kb, 查不到就说未找到。请假是写操作: 先 submit_leave 拟单并向用户展示, 用户明确确认后再 confirm_leave 提交。查物流用 query_express, 查汇率用 get_fx_rate。知识类回答标注[来源: 文档名]。"""
 
 
 # 外部库模式下允许暴露的工具(数据源无关)。
@@ -282,17 +377,20 @@ EXTERNAL_TOOLS = ["get_schema", "run_sql", "get_current_date"]
 
 
 def run_agent(question: str, max_steps=MAX_STEPS, verbose=True, extra_context: str = "",
-              datasource: str = None):
+              datasource: str = None, llm_fn=None):
     # datasource: None=biz.db(原有行为); 设为 SQLite 路径=外部库(如 BIRD)。
+    # llm_fn: None=默认 zhipu llm_chat; 可注入其他 OpenAI 兼容后端(签名 messages/tools/temperature)。
     # 用 try/finally 还原活动库, 避免污染后续调用。
     set_active_db(datasource)
     try:
-        return _run_agent_inner(question, max_steps, verbose, extra_context, datasource)
+        return _run_agent_inner(question, max_steps, verbose, extra_context, datasource, llm_fn)
     finally:
         set_active_db(None)
 
 
-def _run_agent_inner(question: str, max_steps, verbose, extra_context, datasource):
+def _run_agent_inner(question, max_steps, verbose, extra_context, datasource, llm_fn=None):
+    if llm_fn is None:
+        llm_fn = llm_chat
     # 按数据源选工具集: 外部库只暴露数据源无关工具(防止静默读错库/错发语义)
     if datasource:
         tool_schema = [t for t in TOOLS_SCHEMA if t["function"]["name"] in EXTERNAL_TOOLS]
@@ -302,15 +400,21 @@ def _run_agent_inner(question: str, max_steps, verbose, extra_context, datasourc
     else:
         tool_schema = TOOLS_SCHEMA
         ds_note = ""
+    system_base = SYSTEM_MCP if (MCP_ENABLED and "run_sql" not in TOOLS) else SYSTEM
     messages = [
-        {"role": "system", "content": SYSTEM + ds_note + (extra_context or "")},
+        {"role": "system", "content": system_base + ds_note + (extra_context or "")},
         {"role": "user", "content": question},
     ]
     trace = []
+    tokens = {"in": 0, "out": 0}
     for step in range(1, max_steps + 1):
-        resp = llm_chat( messages=messages,
+        resp = llm_fn( messages=messages,
             tools=tool_schema, temperature=0.3,
         )
+        u = getattr(resp, "usage", None)
+        if u is not None:
+            tokens["in"] += getattr(u, "prompt_tokens", 0) or 0
+            tokens["out"] += getattr(u, "completion_tokens", 0) or 0
         msg = resp.choices[0].message
         # 终止条件1: 模型不再调用工具 → 认为完成
         if not msg.tool_calls:
@@ -329,12 +433,11 @@ def _run_agent_inner(question: str, max_steps, verbose, extra_context, datasourc
                 m_sql = re.search(r"```sql\s*(.+?)\s*```", content, re.S)
                 if m_sql:
                     leaked_sql = m_sql.group(1).strip().rstrip(";")
-            if leaked_sql and leaked_sql.upper().startswith("SELECT"):
-                # 兜底执行: MCP 模式下 run_sql 已移除, 直接用 analysis_tools 的守护执行
+            # MCP 模式下 run_sql 已移除, 不再本地代执行(避免绕过 MCP 双入口竞争)
+            if leaked_sql and leaked_sql.lstrip().upper().startswith(("SELECT", "WITH")) and "run_sql" in TOOLS:
                 if verbose:
                     print(f"[step {step}] 检测到 SQL 泄漏, 应用层代执行")
-                from analysis_tools import run_sql_guarded
-                result = run_sql_guarded(leaked_sql, db_path=get_active_db())
+                result = t_run_sql(leaked_sql)
                 trace.append({"step": step, "tool": "run_sql(泄漏兜底)",
                               "args": {"sql": leaked_sql}, "result": result})
                 messages.append({"role": "assistant", "content": content})
@@ -344,8 +447,7 @@ def _run_agent_inner(question: str, max_steps, verbose, extra_context, datasourc
             trace.append({"step": step, "action": "final_answer"})
             if verbose:
                 print(f"[step {step}] 最终回答")
-            return {"answer": msg.content, "trace": trace, "steps": step,
-                    "tokens": {"in": resp.usage.prompt_tokens, "out": resp.usage.completion_tokens}}
+            return {"answer": msg.content, "trace": trace, "steps": step, "tokens": tokens}
         # 执行工具(应用层)
         # 注意: SDK 返回 pydantic 对象, 回传时转成 dict
         messages.append({"role": "assistant", "content": msg.content or "",
@@ -370,7 +472,7 @@ def _run_agent_inner(question: str, max_steps, verbose, extra_context, datasourc
                              "content": json.dumps(result, ensure_ascii=False)})
     # 终止条件2: 熔断
     return {"answer": "抱歉,该问题处理步数超出上限,已中止。请尝试简化问题。",
-            "trace": trace, "steps": max_steps, "aborted": True}
+            "trace": trace, "steps": max_steps, "tokens": tokens, "aborted": True}
 
 
 if __name__ == "__main__":
@@ -378,4 +480,4 @@ if __name__ == "__main__":
     r = run_agent(q)
     print("\n===== 回答 =====")
     print(r["answer"])
-    print(f"\n(共 {r['steps']} 步, tokens: {r['tokens']})")
+    print(f"\n(共 {r['steps']} 步, tokens: {r.get('tokens')})")
