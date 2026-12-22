@@ -112,13 +112,26 @@ def cost_of(tin, tout):
 # ---------- 路由: 简单题走单轮, 复杂题走 Agentic (降本) ----------
 COMPLEX_HINTS = ["为什么", "区别", "对比", "流程是什么", "哪些", "怎么办", "如何", "标准", "规定"]
 
+# 数据路由信号分两档(修路由歧义: 原来单看"多少/标准/平均"会把知识/制度题误判成 data)
+STRONG_DATA = ["销售额", "退货率", "gmv", "订单量", "客单价", "销量", "环比", "同比",
+               "增长率", "排名", "top", "图表", "报表", "报告", "趋势"]
+WEAK_DATA = ["多少", "几个", "平均", "统计", "汇总", "总额"]
+# 知识/制度信号: 答案在知识库(政策/流程/标准), 出现时否决弱数据信号。
+# 刻意不含领域名词(年假/事假/订单等) —— 否则会误伤"年假余额有多少"这类 data 题。
+KNOWLEDGE_HINTS = ["标准", "规定", "政策", "流程", "制度", "规则", "条例", "怎么办",
+                   "补贴", "报销", "多少天", "几天", "多久"]
+
 def route_question(q: str) -> str:
-    """轻量路由: 数据分析信号 → data; 复杂知识问题 → agentic; 否则 simple"""
-    DATA_HINTS = ["多少", "几个", "排名", "top", "TOP", "环比", "同比", "增长率", "趋势",
-                  "统计", "汇总", "平均", "总额", "销量", "退货率", "销售额", "GMV", "gmv",
-                  "图表", "报表", "报告", "客单价", "订单量"]
-    if any(h in q for h in DATA_HINTS):
+    """轻量路由: 数据分析信号 → data; 复杂知识问题 → agentic; 否则 simple
+    data 判定: 强数据信号直接判; 弱信号(多少/平均等, 知识题也常用)仅在无知识/制度信号时判"""
+    ql = q.lower()
+    has_strong = any(h in ql for h in STRONG_DATA)
+    has_weak = any(h in ql for h in WEAK_DATA)
+    has_knowledge = any(h in q for h in KNOWLEDGE_HINTS)
+    # data: 强信号直接判; 弱信号仅在无知识/制度信号时判(避免"报销标准是多少"误判)
+    if has_strong or (has_weak and not has_knowledge):
         return "data"
+    # 以下 agentic/simple 逻辑保持原样
     if any(h in q for h in COMPLEX_HINTS) or len(q) > 40:
         return "agentic"
     return "simple"
