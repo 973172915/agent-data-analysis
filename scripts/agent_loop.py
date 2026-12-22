@@ -9,6 +9,7 @@ import json
 import re
 import sqlite3
 import sys
+import threading
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -18,6 +19,17 @@ from zhipuai import ZhipuAI
 
 DB = Path(__file__).parent.parent / "data" / "biz.db"
 MAX_STEPS = 10
+
+# ---- 活动库上下文(方案一: 多数据源) ----
+# None = 默认 biz.db(原有行为, 逐字保留); 设为路径 = 外部库(如 BIRD 真实库)
+# 用 threading.local 隔离, 避免 biz 支路和外部库支路在并发下互相污染
+_ctx = threading.local()
+
+def set_active_db(path):
+    _ctx.active = path
+
+def get_active_db():
+    return getattr(_ctx, "active", None)
 
 # ============ 工具注册表 ============
 # 每个工具: name / description(给模型看) / parameters(JSON Schema) / handler(应用层执行)
@@ -31,21 +43,37 @@ def t_search_kb(query: str, top_k: int = 5):
 
 
 def t_get_schema():
-    """返回业务库表结构(给模型看的地图)"""
-    return {"tables": {
-        "orders": "订单表: order_id,user_id,category(品类),region(区域:北美/欧洲/东南亚/中东/拉美),amount(金额),currency,status(completed/refunded/shipped/pending),order_date(YYYY-MM-DD),channel(渠道)",
-        "refunds": "退货表: refund_id,order_id,reason(退货原因),refund_amount,refund_date",
-        "employees": "员工表: emp_id,name,dept,level(L1-L5),hire_date,annual_leave_left(年假余额),phone",
-        "leave_requests": "请假单: request_id,emp_id,leave_type(事假/年假/病假/调休),start_date,end_date,status",
-        "shipping": "物流表: tracking_no,order_id,carrier,status,last_update",
-        "fx_rates": "汇率表: date,currency(USD/EUR),rate(兑人民币)",
-    }}
+    """返回活动库的表结构(给模型看的地图)。
+    约束: active=biz(None) 时逐字返回原人工中文描述(不降级为动态读);
+          active=外部库时动态读该库真实 schema, 并标注无业务语义层。"""
+    act = get_active_db()
+    if not act:
+        return {"tables": {
+            "orders": "订单表: order_id,user_id,category(品类),region(区域:北美/欧洲/东南亚/中东/拉美),amount(金额),currency,status(completed/refunded/shipped/pending),order_date(YYYY-MM-DD),channel(渠道)",
+            "refunds": "退货表: refund_id,order_id,reason(退货原因),refund_amount,refund_date",
+            "employees": "员工表: emp_id,name,dept,level(L1-L5),hire_date,annual_leave_left(年假余额),phone",
+            "leave_requests": "请假单: request_id,emp_id,leave_type(事假/年假/病假/调休),start_date,end_date,status",
+            "shipping": "物流表: tracking_no,order_id,carrier,status,last_update",
+            "fx_rates": "汇率表: date,currency(USD/EUR),rate(兑人民币)",
+        }}
+    # 外部库: 动态读真实 schema
+    import sqlite3
+    con = sqlite3.connect(act)
+    tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+    out = {}
+    for t in tables:
+        cols = [c[1] for c in con.execute(f'PRAGMA table_info("{t}")')]
+        n = con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+        out[t] = f"{t} ({n}行): " + ", ".join(cols)
+    con.close()
+    return {"tables": out, "note": "外部库(无业务语义层/指标字典, 列名为原始字段名)"}
 
 
 def t_run_sql(sql: str):
-    """执行只读 SQL(护栏: 仅 SELECT + 行数上限 + 超时), 并自动做结果自检"""
+    """执行只读 SQL(护栏: 仅 SELECT + 行数上限 + 超时), 并自动做结果自检。
+    目标库 = 活动库(外部) 或 默认 biz.db。"""
     from analysis_tools import run_sql_guarded, validate_result
-    result = run_sql_guarded(sql)
+    result = run_sql_guarded(sql, db_path=get_active_db())
     if "error" in result:
         return result
     # 自动自检: 把质量告警一并返回给模型
@@ -247,15 +275,41 @@ SYSTEM = """你是公司智能助手「知了」。数据问题必须用 run_sql
 run_sql 返回的 quality.warnings 非空时必须向用户说明数据异常。两期对比用 compare_metric, 图表用 plot_chart, 指标口径查 get_metrics。知识/制度/流程问题用 search_kb, 查不到就说未找到。请假是写操作, 拟好后必须先请用户确认。知识类回答标注[来源: 文档名], 数据类给出数字和图表路径。"""
 
 
-def run_agent(question: str, max_steps=MAX_STEPS, verbose=True, extra_context: str = ""):
+# 外部库模式下允许暴露的工具(数据源无关)。
+# 刻意排除: submit_leave/query_express/get_fx_rate(内部硬编码读 biz.db, 对外部库会静默查错库)、
+#           get_metrics(读 biz 专属 metrics.yaml, 对外部库会错发 biz 语义)。
+EXTERNAL_TOOLS = ["get_schema", "run_sql", "get_current_date"]
+
+
+def run_agent(question: str, max_steps=MAX_STEPS, verbose=True, extra_context: str = "",
+              datasource: str = None):
+    # datasource: None=biz.db(原有行为); 设为 SQLite 路径=外部库(如 BIRD)。
+    # 用 try/finally 还原活动库, 避免污染后续调用。
+    set_active_db(datasource)
+    try:
+        return _run_agent_inner(question, max_steps, verbose, extra_context, datasource)
+    finally:
+        set_active_db(None)
+
+
+def _run_agent_inner(question: str, max_steps, verbose, extra_context, datasource):
+    # 按数据源选工具集: 外部库只暴露数据源无关工具(防止静默读错库/错发语义)
+    if datasource:
+        tool_schema = [t for t in TOOLS_SCHEMA if t["function"]["name"] in EXTERNAL_TOOLS]
+        ds_note = (f"\n【数据源】当前连接的是一个外部 SQLite 数据库(非公司业务库)。"
+                   f"只能用 get_schema 查看其真实表结构、用 run_sql 查询、用 get_current_date 取当前日期。"
+                   f"没有请假/快递/汇率等业务功能, 也没有现成指标字典, 一切口径以 get_schema 返回的真实字段为准。")
+    else:
+        tool_schema = TOOLS_SCHEMA
+        ds_note = ""
     messages = [
-        {"role": "system", "content": SYSTEM + (extra_context or "")},
+        {"role": "system", "content": SYSTEM + ds_note + (extra_context or "")},
         {"role": "user", "content": question},
     ]
     trace = []
     for step in range(1, max_steps + 1):
         resp = llm_chat( messages=messages,
-            tools=TOOLS_SCHEMA, temperature=0.3,
+            tools=tool_schema, temperature=0.3,
         )
         msg = resp.choices[0].message
         # 终止条件1: 模型不再调用工具 → 认为完成
@@ -280,7 +334,7 @@ def run_agent(question: str, max_steps=MAX_STEPS, verbose=True, extra_context: s
                 if verbose:
                     print(f"[step {step}] 检测到 SQL 泄漏, 应用层代执行")
                 from analysis_tools import run_sql_guarded
-                result = run_sql_guarded(leaked_sql)
+                result = run_sql_guarded(leaked_sql, db_path=get_active_db())
                 trace.append({"step": step, "tool": "run_sql(泄漏兜底)",
                               "args": {"sql": leaked_sql}, "result": result})
                 messages.append({"role": "assistant", "content": content})

@@ -34,8 +34,9 @@ def fix_sql_dialect(sql: str) -> str:
     # DATE_FORMAT → strftime 略(按需扩展)
     return s
 
-def run_sql_guarded(sql: str):
-    """只读 SQL + 行数上限 + 超时 + 耗时"""
+def run_sql_guarded(sql: str, db_path: str = None):
+    """只读 SQL + 行数上限 + 超时 + 耗时
+    db_path: 可选, 指定目标 SQLite 文件(默认 biz.db)。用于接入外部真实库(如 BIRD 基准), 向后兼容。"""
     s = fix_sql_dialect(sql)
     forbidden = ["insert", "update", "delete", "drop", "alter", "create",
                  "attach", "pragma", "vacuum", "reindex"]
@@ -46,13 +47,14 @@ def run_sql_guarded(sql: str):
     if ";" in s and not s.endswith(";"):
         return {"error": "安全拦截: 不允许多条语句"}
 
-    result = {"columns": None, "rows": None, "row_count": 0, "truncated": False}
+    target_db = db_path or DB
+    result = {"columns": None, "rows": None, "row_count": 0, "truncated": False, "db": str(target_db)}
     err = {}
 
     def target():
         try:
             t0 = datetime.now()
-            conn = sqlite3.connect(DB, timeout=SQL_TIMEOUT_S)
+            conn = sqlite3.connect(target_db, timeout=SQL_TIMEOUT_S)
             conn.execute("PRAGMA query_only = ON")   # 数据库级只读(双保险)
             cur = conn.execute(s)
             result["columns"] = [d[0] for d in cur.description]
