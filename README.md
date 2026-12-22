@@ -92,8 +92,9 @@ pip install mcp==2.3.0
 #    或用 requirements.txt: 先注释掉 mcp 那行后 pip install -r requirements.txt, 再单独 pip install mcp==2.3.0
 #    (pip 没有 --exclude 参数, 不能写 pip install -r requirements.txt --exclude mcp)
 
-# 3. 配置 API Key (智谱免费档: open.bigmodel.cn)
-#    编辑 scripts/config.py 填入你的 key
+# 3. 配置 API Key (智谱免费档: open.bigmodel.cn) — 不要把 Key 写进源码
+#    方式A: 设置环境变量 ZHIPU_API_KEY
+#    方式B: 复制 .env.example 为项目根目录 .env(.gitignore 已排除), 填入 ZHIPU_API_KEY=你的key
 
 # 4. 造数据(语料48篇 + 业务库11万行 + 知识评估集100题 + 数据评估集30题)
 cd scripts
@@ -132,7 +133,7 @@ zhiliao/
 │   ├── results_agentic.json
 │   └── baseline_report.md  # 对比报告(含 badcase 归因)
 └── scripts/
-    ├── config.py         # API 配置(gitignore, 勿提交)
+    ├── config.py         # API 配置(只读环境变量/.env, 不含明文 key)
     ├── gen_corpus.py     # 语料批量生成
     ├── gen_data.py       # 业务库造数(含陷阱注入)
     ├── gen_eval.py       # 评估集生成

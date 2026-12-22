@@ -2,15 +2,42 @@
 # -*- coding: utf-8 -*-
 """
 知了项目 - 配置模板
-用法: 复制本文件为 config.py, 填入你的真实 Key
+用法: 复制本文件为 config.py (可选; 也可直接复用仓库里的 config.py)
      cp config.example.py config.py   (Windows: copy config.example.py config.py)
-     config.py 已被 .gitignore 排除, 不会被提交(保护你的 Key)
+     config.py 已被 .gitignore 排除, 不会被提交
+
+API Key 不落明文到源码, 按下面任一方式提供:
+  1) 设置环境变量 ZHIPU_API_KEY
+  2) 在项目根目录创建 .env 文件(参见 .env.example, 已被 .gitignore 排除)
 """
 import os
+from pathlib import Path
+
+
+def _load_dotenv():
+    """可选: 从项目根目录 .env 读取本地密钥(已有环境变量优先)"""
+    env_file = Path(__file__).resolve().parent.parent / ".env"
+    if not env_file.exists():
+        return
+    try:
+        lines = env_file.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k, v = k.strip(), v.strip().strip('"').strip("'")
+        if k and k not in os.environ:
+            os.environ[k] = v
+
+
+_load_dotenv()
 
 # 智谱开放平台 (免费注册: https://open.bigmodel.cn)
 # 获取: 登录后右上角头像 → API Keys → 复制
-ZHIPU_API_KEY = os.environ.get("ZHIPU_API_KEY", "")  # 在此填入你的智谱 APIKey(仅 ASCII 字符)
+ZHIPU_API_KEY = os.environ.get("ZHIPU_API_KEY", "").strip()
 ZHIPU_BASE_URL = "https://open.bigmodel.cn/api/paas/v4"
 
 # 模型配置(分级路由 + 降级链)
