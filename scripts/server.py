@@ -341,7 +341,8 @@ def _split_stream(text, n=6):
 
 # ---------- 接口 ----------
 class ChatReq(BaseModel):
-    message: str
+    message: Optional[str] = None
+    messages: Optional[list] = None   # OpenAI 兼容(evalscope): [{"role":..,"content":..}, ...]
     session_id: Optional[str] = None
     stream: bool = False
 
@@ -349,6 +350,32 @@ class ChatReq(BaseModel):
 def chat(req: ChatReq):
     sid = req.session_id or str(uuid.uuid4())[:8]
     t0 = time.time()
+
+    # ---- OpenAI 兼容模式(evalscope / 任意 OpenAI 客户端): 发 messages, 返回 choices/usage ----
+    if req.messages:
+        user_q = next((m.get("content") for m in reversed(req.messages) if m.get("role") == "user"),
+                      req.messages[-1].get("content", "") if req.messages else "")
+        try:
+            r = answer_dispatch(user_q or "", sid)
+        except Exception:
+            logging.exception(f"[{sid}] chat 处理失败, question={user_q!r}")
+            return JSONResponse(status_code=500,
+                                content={"error": "处理失败, 请查看服务端日志"})
+        latency = int((time.time() - t0) * 1000)
+        mem_save(sid, user_q, r["answer"])
+        tok = r.get("tokens", {"in": 0, "out": 0})
+        return {
+            "id": f"chatcmpl-{sid}", "object": "chat.completion", "created": int(t0),
+            "model": "zhiliao-agent",
+            "choices": [{"index": 0,
+                         "message": {"role": "assistant", "content": r["answer"]},
+                         "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": tok["in"], "completion_tokens": tok["out"],
+                      "total_tokens": tok["in"] + tok["out"]},
+            "session_id": sid, "route": r.get("route", "simple"),
+        }
+
+    # ---- 旧 web 格式: 发 message(单数) ----
     try:
         r = answer_dispatch(req.message, sid)
     except Exception:
